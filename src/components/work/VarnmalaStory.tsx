@@ -310,6 +310,17 @@ export default function VarnmalaStory() {
           <Text>
             The app itself, not a prototype: a full Hindi course and a Bengali course, every letter with its sound, and the story of each language.
           </Text>
+          <Text>
+            It’s live on the web too, with an account that keeps your progress:{" "}
+            <a
+              href="https://varnmala.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="whitespace-nowrap text-ink underline decoration-line underline-offset-4 hover:decoration-ink"
+            >
+              varnmala.vercel.app ↗
+            </a>
+          </Text>
           <div className="mt-10">
             <AppDemo
               src="/varnmala-app/onboarding"
