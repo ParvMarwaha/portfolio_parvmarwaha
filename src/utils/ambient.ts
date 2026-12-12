@@ -7,7 +7,8 @@ import { useSyncExternalStore } from "react";
  * It is never started without a click; changing the site's colours moves it to a new key.
  */
 
-const KEY = "pm-sound";
+// A new name on purpose: under the old one ("pm-sound") the site saved "on" for everybody, chosen or not.
+const KEY = "pm-music";
 // Chord tones in semitones above the key note (A minor: Am, F, C, G).
 const CHORDS = [
   [0, 3, 7, 12],
@@ -373,13 +374,13 @@ export function stopAmbient() {
 export const toggleAmbient = () => (playing ? stopAmbient() : void startAmbient());
 
 /**
- * The music is on by default. Browsers only allow sound after a tap or key press, so it tries to start straight
- * away and, if that is blocked, starts on the first one. Someone who switched it off stays off.
+ * The music is off by default. For someone who switched it on before, it comes back: browsers only allow sound after a
+ * tap or key press, so it tries to start straight away and, if that is blocked, starts on the first one.
  */
 export function startOnLoad() {
-  let wanted = true;
+  let wanted = false;
   try {
-    wanted = localStorage.getItem(KEY) !== "0";
+    wanted = localStorage.getItem(KEY) === "1";
   } catch {}
   if (!wanted) return () => {};
   const off = () => {
