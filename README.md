@@ -22,6 +22,11 @@ Open http://localhost:3000/admin, change things, press **Publish**. Locally that
 them to put them online. On the live site, Publish makes the commit itself, so **run `git pull old-origin main` before
 your next code change** (`old-origin`, portfolio_parvmarwaha, is the repository Vercel and the CMS use). **History** undoes a publish.
 
+The password `add-user` creates is **temporary**: at first login the person chooses their own, and can change it later
+with the key icon. Theirs is kept encrypted in `auth/passwords.json`, which the live site commits by itself (locally:
+`.auth/`, not committed). Forgotten password: run `add-user` again with the same email and redeploy. Changing
+`SESSION_SECRET` makes stored passwords unreadable, so everyone then needs a new temporary one.
+
 The live `/admin` needs the variables in `.env.example` set in Vercel (`npm run add-user -- --vercel` creates the
 login; the GitHub token needs Contents: read and write, and Commit statuses: read). A content file that fails
 validation stops the build, so the live site keeps the last good version.

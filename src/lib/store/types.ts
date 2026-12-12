@@ -48,6 +48,11 @@ export interface ContentStore extends ContentSource {
   before(id: string): Promise<PreviousFile[]>;
   /** Public addresses of every uploaded image. */
   images(): Promise<string[]>;
+  /** The encrypted password file. It is not content: the admin never serves or edits it. */
+  readonly passwords: {
+    read(): Promise<{ text: string; version: string } | null>;
+    write(text: string, version: string | null): Promise<void>;
+  };
 }
 
 export class ConflictError extends Error {

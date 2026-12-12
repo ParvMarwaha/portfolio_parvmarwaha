@@ -4,7 +4,14 @@ import { jwtVerify, SignJWT } from "jose";
 export const SESSION_COOKIE = "cms_session";
 export const SESSION_SECONDS = 60 * 60 * 8;
 
-export type SessionUser = { email: string; name: string };
+export type SessionUser = {
+  email: string;
+  name: string;
+  /** Which password the session was opened with. */
+  version?: string;
+  /** Signed in with a temporary password; only the password screen is open. */
+  mustChange?: boolean;
+};
 
 /**
  * Skips the login on a developer's own machine when DEV_SKIP_LOGIN=1.
@@ -23,7 +30,7 @@ function key() {
 }
 
 export function signSession(user: SessionUser) {
-  return new SignJWT({ email: user.email, name: user.name })
+  return new SignJWT({ email: user.email, name: user.name, version: user.version })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${SESSION_SECONDS}s`)
@@ -35,7 +42,8 @@ export async function verifySession(token: string | undefined): Promise<SessionU
   try {
     const { payload } = await jwtVerify(token, key(), { algorithms: ["HS256"] });
     if (typeof payload.email !== "string" || typeof payload.name !== "string") return null;
-    return { email: payload.email, name: payload.name };
+    const version = typeof payload.version === "string" ? payload.version : undefined;
+    return { email: payload.email, name: payload.name, version };
   } catch {
     return null;
   }

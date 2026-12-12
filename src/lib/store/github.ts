@@ -139,6 +139,32 @@ export class GitHubStore implements ContentStore {
     }
   }
 
+  // Committed to the repository. vercel.json skips the rebuild for commits that only touch auth/.
+  readonly passwords = {
+    read: async () => {
+      try {
+        const file = await this.api<{ sha: string; content: string }>(
+          `/contents/auth/passwords.json?ref=${encodeURIComponent(this.config.branch)}`,
+        );
+        return { text: Buffer.from(file.content, "base64").toString("utf8"), version: file.sha };
+      } catch (error) {
+        if (error instanceof GitHubError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    write: async (text: string, version: string | null) => {
+      await this.api("/contents/auth/passwords.json", {
+        method: "PUT",
+        body: {
+          message: "auth: a password was changed",
+          content: Buffer.from(text).toString("base64"),
+          branch: this.config.branch,
+          ...(version ? { sha: version } : {}),
+        },
+      });
+    },
+  };
+
   async history(): Promise<PublishRecord[]> {
     // Only commits that touched content, including ones a developer made.
     const commits = await this.api<{ sha: string; commit: { message: string; author: { date: string } } }[]>(

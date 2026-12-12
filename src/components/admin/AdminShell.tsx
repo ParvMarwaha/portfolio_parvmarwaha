@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, History, Home, Image as ImageIcon, Images, LogOut, Menu, Search, Type, X } from "lucide-react";
+import { ExternalLink, History, Home, Image as ImageIcon, Images, KeyRound, LogOut, Menu, Search, Type, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -61,6 +61,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="flex items-center gap-3 rounded-2xl bg-canvas p-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lime-pop font-medium">{userName[0]?.toUpperCase()}</span>
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{userName}</span>
+        <Link href="/admin/password" aria-label="Change password" title="Change password" className="flex size-9 items-center justify-center rounded-full hover:bg-black/5"><KeyRound className="size-4" /></Link>
         <form action={logout}>
           <button aria-label="Log out" title="Log out" className="flex size-9 items-center justify-center rounded-full hover:bg-black/5"><LogOut className="size-4" /></button>
         </form>

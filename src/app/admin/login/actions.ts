@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createRateLimiter } from "@/lib/auth/rate-limit";
 import { startSession } from "@/lib/auth/session";
 import { checkPassword } from "@/lib/auth/users";
+import { getAdminStore } from "@/lib/store";
 
 const WINDOW = 15 * 60 * 1000;
 const perAccount = createRateLimiter(5, WINDOW);
@@ -26,12 +27,19 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
     return { error: "Too many attempts. Please wait 15 minutes and try again.", email };
   }
 
-  const user = await checkPassword(parsed.data.email, parsed.data.password);
-  if (!user) {
+  let found;
+  try {
+    found = await checkPassword(parsed.data.email, parsed.data.password, getAdminStore().passwords);
+  } catch (error) {
+    console.error("[auth] could not check the password", error);
+    return { error: "Logging in is not working right now. Please contact your web team.", email };
+  }
+  if (!found) {
     await new Promise((resolve) => setTimeout(resolve, 800));
     return { error: "That email and password do not match.", email };
   }
   perAccount.reset(account);
-  await startSession({ email: user.email, name: user.name });
-  redirect("/admin");
+  const { user, state } = found;
+  await startSession({ email: user.email, name: user.name, version: state.version });
+  redirect(state.temporary ? "/admin/password" : "/admin");
 }

@@ -5,6 +5,7 @@
  * Drafts are saved in this browser until "Publish" turns them into one commit.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { draftKey, loadDrafts } from "@/lib/admin/draft-key";
 import { idbGet, idbSet } from "@/lib/admin/idb";
 import { sendImage, uploadImage } from "@/lib/admin/upload-client";
 import { buildContent, type ContentIssue } from "@/lib/content/build";
@@ -79,7 +80,7 @@ async function fetchRemote() {
   return { mode: json.mode as Admin["mode"], files };
 }
 
-export function AdminProvider({ email, userName, children }: { email: string; userName: string; children: React.ReactNode }) {
+export function AdminProvider({ email, userName, project, children }: { email: string; userName: string; project: string; children: React.ReactNode }) {
   const [remote, setRemote] = useState<Record<string, RemoteFile> | null>(null);
   const [mode, setMode] = useState<Admin["mode"]>("local");
   const [saved, setSaved] = useState<Saved>({ drafts: {}, uploads: {} });
@@ -89,12 +90,13 @@ export function AdminProvider({ email, userName, children }: { email: string; us
   const [flagged, setFlagged] = useState<string[]>([]);
   const savedRef = useRef(saved);
   const polling = useRef(0);
-  // Named after this site: on localhost every project shares the same browser storage.
-  const storageKey = `portfolio:drafts:${email}`;
+  const storageKey = draftKey(project, email);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchRemote(), idbGet<Saved>(storageKey).catch(() => undefined)])
+    // The second place is where this site kept drafts before the master had a name for each project.
+    const drafts = loadDrafts<Saved>(project, email).then((found) => found ?? idbGet<Saved>(`portfolio:drafts:${email}`));
+    Promise.all([fetchRemote(), drafts.catch(() => undefined)])
       .then(([content, stored]) => {
         if (cancelled) return;
         if (stored) {
@@ -108,7 +110,7 @@ export function AdminProvider({ email, userName, children }: { email: string; us
     return () => {
       cancelled = true;
     };
-  }, [storageKey]);
+  }, [project, email]);
 
   const commitSaved = useCallback(
     (next: (current: Saved) => Saved) => {

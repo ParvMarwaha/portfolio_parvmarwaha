@@ -105,6 +105,20 @@ export class LocalStore implements ContentStore {
     return { id: "local" };
   }
 
+  // Kept out of Git: it is encrypted with this computer's secret and is useless elsewhere.
+  readonly passwords = {
+    read: async () => {
+      const text = await this.readText(".auth/passwords.json");
+      return text === null ? null : { text, version: gitBlobSha(text) };
+    },
+    write: async (text: string, version: string | null) => {
+      const current = await this.passwords.read();
+      if ((current?.version ?? null) !== version) throw new ConflictError([".auth/passwords.json"]);
+      await mkdir(this.resolve(".auth"), { recursive: true });
+      await writeFile(this.resolve(".auth/passwords.json"), text, "utf8");
+    },
+  };
+
   private async record(id: string): Promise<{ message: string; date: string; before: PreviousFile[] }> {
     if (!/^\d+$/.test(id)) throw new Error("Unknown publish");
     return JSON.parse(await readFile(this.resolve(`.history/${id}.json`), "utf8"));
