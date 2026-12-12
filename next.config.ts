@@ -1,6 +1,19 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Keeps other websites from showing this one (and its /admin) inside a frame. The demo apps are on the same site.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
+    ];
+  },
   // Lets a phone on the same Wi-Fi open the dev server (http://<this Mac's IP>:3000) with live reload.
   allowedDevOrigins: ["192.168.0.12", "192.168.0.10", "127.0.0.1", "*.local"],
   // The Varnmala app (an Expo web build in public/varnmala-app) routes on its own: any path inside it that is not a

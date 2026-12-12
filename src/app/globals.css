@@ -14,6 +14,11 @@
   --color-on-deep: var(--on-deep);
   --color-spark: var(--spark);
 
+  /* The /admin dashboard */
+  --color-canvas: #ededea;
+  --color-night: #181916;
+  --color-lime-pop: #d6f65b;
+
   --font-sans: var(--font-grotesk);
   --font-display: var(--font-instrument);
 }
@@ -62,8 +67,9 @@
     color: #fff;
   }
 
+  /* The site draws its own cursor. The /admin screens (.cms) keep the normal one. */
   @media (pointer: fine) {
-    body, a, button, [data-cursor="hover"] {
+    html:not(:has(.cms)) :is(body, a, button, [data-cursor="hover"]) {
       cursor: none !important;
     }
   }
@@ -167,4 +173,29 @@
 html[data-fx="xray"] h1,
 html[data-fx="xray"] h2 {
   text-shadow: 0 0 28px color-mix(in srgb, var(--cobalt) 50%, transparent);
+}
+
+/* The /admin dashboard. It is always light, whatever mode the visitor picked for the site. */
+.cms {
+  font-family: var(--font-admin), var(--font-sans);
+  letter-spacing: normal;
+  color-scheme: light;
+}
+.cms dialog {
+  color: var(--color-night);
+  background: #fff;
+}
+.cms :focus-visible {
+  outline: 2px solid var(--color-night);
+  outline-offset: 2px;
+}
+.cms :is(button:not(:disabled), summary, select, input[type="checkbox"]) {
+  cursor: pointer;
+}
+.cms .hero-sky {
+  background: radial-gradient(120% 140% at 100% 0%, #a9d4ff 0%, #d9ecff 35%, #ffffff 75%);
+}
+/* The shared publish bar links to a live preview, which this site does not have yet. */
+.cms a[href^="/admin/preview"] {
+  display: none;
 }

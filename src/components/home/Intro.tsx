@@ -38,6 +38,9 @@ function Layer({ type, children }: { type: ProjectType; children: React.ReactNod
   );
 }
 
+/** The words in the sentence that filter the work (the CMS makes sure they stay in it: INTRO_WORDS in lib/content/schema). */
+const LAYERS: Record<string, ProjectType> = { interfaces: "UI/UX", identities: "Branding", experiences: "Motion" };
+
 export default function Intro() {
   const facts: [string, React.ReactNode][] = [
     ["Works in", site.tools.join(", ")],
@@ -55,11 +58,16 @@ export default function Intro() {
       <div className="grid gap-y-12 lg:grid-cols-12 lg:items-end lg:gap-x-10">
         <Reveal className="lg:col-span-8">
           <p className="text-balance text-[clamp(2.125rem,4.4vw,4.5rem)] font-medium leading-[1.06] tracking-[-0.035em] text-ink">
-            {/* The same words as site.intro, with the kinds of work as selectable layers */}
-            I&apos;m Parv, a <em className="font-display font-normal italic">designer</em> from India. I design{" "}
-            <Layer type="UI/UX">interfaces</Layer>, shape{" "}
-            <Layer type="Branding">identities</Layer> and build{" "}
-            <Layer type="Motion">experiences</Layer> that leave an impression.
+            {/* site.intro, with the kinds of work in it as selectable layers and "designer" in the serif */}
+            {site.intro.split(/\b(designer|interfaces|identities|experiences)\b/).map((part, i) =>
+              part === "designer" ? (
+                <em key={i} className="font-display font-normal italic">{part}</em>
+              ) : part in LAYERS ? (
+                <Layer key={i} type={LAYERS[part]}>{part}</Layer>
+              ) : (
+                part
+              )
+            )}
           </p>
         </Reveal>
 

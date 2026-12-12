@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Instrument_Serif } from "next/font/google";
 import "./globals.css";
 
+import SiteChrome from "@/components/SiteChrome";
 import SmoothScroll from "@/components/SmoothScroll";
 import CustomCursor from "@/components/CustomCursor";
 import Preloader from "@/components/Preloader";
@@ -62,16 +63,18 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
       </head>
       <body className="min-h-full flex flex-col overflow-x-clip font-sans bg-paper text-ink tracking-tight" suppressHydrationWarning>
-        <SmoothScroll>
-          <Preloader />
-          <CustomCursor />
-          <FpsMeter />
-          <TopBar />
-          <PageTransition />
-          <FaviconAnimator />
-          <Confetti />
-          {children}
-        </SmoothScroll>
+        <SiteChrome admin={children}>
+          <SmoothScroll>
+            <Preloader />
+            <CustomCursor />
+            <FpsMeter />
+            <TopBar />
+            <PageTransition />
+            <FaviconAnimator />
+            <Confetti />
+            {children}
+          </SmoothScroll>
+        </SiteChrome>
       </body>
     </html>
   );

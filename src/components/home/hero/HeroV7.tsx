@@ -82,6 +82,9 @@ const POKES: { line: string; act: "hop" | "spin" | "dizzy" | "stretch" | "confet
 ];
 
 const WORK = projects.slice(0, 8);
+// The cover line: its first word is set in the serif.
+const COVER_FIRST = site.coverLine.split(" ")[0];
+const COVER_REST = site.coverLine.slice(COVER_FIRST.length);
 
 // What Kern says first: it has just set the name straight, and it can pull work out of any letter.
 const HELLO = {
@@ -1720,7 +1723,7 @@ export default function HeroV7() {
           <div className="v7-up flex flex-col gap-3 border-t border-paper/20 pt-3 md:flex-row md:items-center md:justify-between md:gap-8 md:pt-5">
             <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-6">
               <p className="max-w-[24rem] text-balance text-[1rem] font-medium leading-snug tracking-tight text-paper md:text-[1.1875rem]">
-                <em className="font-display text-[1.15em] font-normal italic text-butter">Designer</em> for UI/UX, brand identity and motion, who ships the code too.
+                <em className="font-display text-[1.15em] font-normal italic text-butter">{COVER_FIRST}</em>{COVER_REST}
               </p>
               <p className="flex w-fit items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.8125rem] font-medium tracking-tight text-paper ring-1 ring-paper/25">
                 <span className="relative flex h-2 w-2">

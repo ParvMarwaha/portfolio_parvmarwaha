@@ -10,6 +10,30 @@ npm start        # serve the production build
 
 Do not run `npm run build` while `npm run dev` is running: they share the `.next` folder and it can get corrupted (the dev server then eats CPU and memory). If that ever happens, stop the server and run `rm -rf .next`.
 
+## Editing content (CMS)
+
+Projects are in `content/projects.json`, all other text in `content/site.json`. Edit them at `/admin`:
+
+```bash
+npm run cms      # dev server with the login skipped, this computer only
+```
+
+Open http://localhost:3000/admin, change things, press **Publish**. Locally that writes the files; commit and push
+them to put them online. On the live site, Publish makes the commit itself, so **run `git pull old-origin main` before
+your next code change** (`old-origin`, portfolio_parvmarwaha, is the repository Vercel and the CMS use). **History** undoes a publish.
+
+The live `/admin` needs the variables in `.env.example` set in Vercel (`npm run add-user -- --vercel` creates the
+login; the GitHub token needs Contents: read and write, and Commit statuses: read). A content file that fails
+validation stops the build, so the live site keeps the last good version.
+
+In code, not in the admin: the Roots, Varnmala and Noto case studies, Kern, the Lab, the game, themes, the résumé PDF
+and the About portrait. Rules the CMS enforces (`src/lib/content/schema.ts`): at least 8 visible projects, those three
+always present, Varnmala's 12 pictures, and the three clickable words in the home sentence.
+
+The CMS comes from a shared master (`cms.json` says which version). Files listed in the add-cms skill's `copy.txt` are
+identical in every project: change them in the master, not here. There is no live preview yet, because the components
+read content straight from the files.
+
 ## The idea
 
 **Home is built for a recruiter who has thirty seconds.** One cobalt cover (name, one line, availability, "Hire me"), one sentence on who I am, what I do (each with the projects behind it), my tools and how to reach me, then **all the work in a plain, aligned grid**: big uncropped covers, what each one is, year, tools, one click to the project page. Nothing to discover or play with before you can see the work.
