@@ -85,7 +85,7 @@ function Frame({ project }: { project: Project }) {
         </span>
 
         {/* hover: a comment pinned to the frame, with what it is and the way in */}
-        <span className="pointer-events-none absolute bottom-4 left-4 max-w-[min(22rem,calc(100%-2rem))] translate-y-2 rounded-[0.875rem] rounded-bl-[0.25rem] bg-paper p-3.5 text-ink opacity-0 shadow-[0_18px_40px_-18px_rgba(14,15,26,0.55)] transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+        <span data-card-note className="pointer-events-none absolute bottom-4 left-4 max-w-[min(22rem,calc(100%-2rem))] translate-y-2 rounded-[0.875rem] rounded-bl-[0.25rem] bg-paper p-3.5 text-ink opacity-0 shadow-[0_18px_40px_-18px_rgba(14,15,26,0.55)] transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
           <span className="block text-[0.875rem] leading-snug">{project.summary}</span>
           <span className="mt-2.5 flex items-center justify-between gap-4">
             <span className="label truncate text-mute">{project.tools.join(" · ")}</span>
@@ -97,7 +97,7 @@ function Frame({ project }: { project: Project }) {
   );
 
   return (
-    <div ref={rootRef} className="group/card">
+    <div ref={rootRef} data-project={project.slug} className="group/card">
       {external ? (
         <a href={href} target="_blank" rel="noopener noreferrer" className="group block" data-cursor-label="Open">
           {body}

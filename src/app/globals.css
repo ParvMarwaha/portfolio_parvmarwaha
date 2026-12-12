@@ -175,6 +175,13 @@ html[data-fx="xray"] h2 {
   text-shadow: 0 0 28px color-mix(in srgb, var(--cobalt) 50%, transparent);
 }
 
+/* In the admin's preview, the card being edited shows its note without a mouse over it. */
+.site-preview [data-editing] [data-card-note] {
+  opacity: 1;
+  transform: none;
+  translate: none;
+}
+
 /* The /admin dashboard. It is always light, whatever mode the visitor picked for the site. */
 .cms {
   font-family: var(--font-admin), var(--font-sans);

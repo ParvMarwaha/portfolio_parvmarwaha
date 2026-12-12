@@ -7,7 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { draftKey } from "@/lib/admin/draft-key";
 import { idbSet } from "@/lib/admin/idb";
-import { loadSaved, type Saved } from "@/lib/admin/saved";
+import { draftChannel, loadSaved, type Saved } from "@/lib/admin/saved";
 import { sendImage, uploadImage } from "@/lib/admin/upload-client";
 import { buildContent, type ContentIssue } from "@/lib/content/build";
 import { nameIssues, parseFile, serializeFile, validateContent } from "@/lib/content/format";
@@ -109,15 +109,21 @@ export function AdminProvider({ email, userName, project, children }: { email: s
   }, [project, email]);
 
   const commitSaved = useCallback(
-    (next: (current: Saved) => Saved) => {
+    // `published`: the files on the website have changed too, so a preview must fetch them again.
+    (next: (current: Saved) => Saved, published = false) => {
       savedRef.current = next(savedRef.current);
       setSaved(savedRef.current);
       idbSet(storageKey, savedRef.current)
         // The live preview listens for this.
-        .then(() => window.dispatchEvent(new Event("cms:saved")))
+        .then(() => {
+          window.dispatchEvent(new Event("cms:saved"));
+          const channel = draftChannel(project);
+          channel.postMessage({ published });
+          channel.close();
+        })
         .catch((error) => console.error("Could not save draft", error));
     },
-    [storageKey],
+    [storageKey, project],
   );
 
   const get = useCallback(
@@ -292,7 +298,7 @@ export function AdminProvider({ email, userName, project, children }: { email: s
         const nextUploads = { ...current.uploads };
         for (const [src] of needed) nextUploads[src] = { ...nextUploads[src], published: true };
         return { drafts: nextDrafts, uploads: nextUploads };
-      });
+      }, true);
       if (content) setRemote(content.files);
       else {
         setRemote((files) => {

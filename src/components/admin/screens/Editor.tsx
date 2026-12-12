@@ -17,6 +17,9 @@ import { useErrors } from "../useErrors";
 import { projectState } from "./List";
 
 const path = contentPath.projects;
+const HOME = "/#work";
+/** What a hand-built case study does take from the admin. */
+const ON_STORY_PAGE = ["gallery", "vimeo", "prototype"];
 
 export function EditScreen({ slug }: { slug: string }) {
   const { get, published, update, revision } = useAdmin();
@@ -24,7 +27,9 @@ export function EditScreen({ slug }: { slug: string }) {
   const router = useRouter();
   const [split, setSplit] = useState(false);
   const address = `/work/${slug}`;
-  const [page, setPage] = useState(address);
+  // A hand-built case study has its own words, so most fields only show on the project's card on the home page.
+  const story = isStory(slug);
+  const [page, setPage] = useState(story ? HOME : address);
   const data = get(path);
   const projects = projectsIn(data);
   const index = projects.findIndex((p) => p.slug === slug);
@@ -59,11 +64,17 @@ export function EditScreen({ slug }: { slug: string }) {
         key={revision}
         title={String(project.title || "Untitled")}
         status={pill}
-        pages={[{ label: "Its page", url: address }, { label: "Home page", url: "/#work" }]}
+        pages={[{ label: "Its page", url: address }, { label: "Home page", url: HOME }]}
         page={page}
         onPage={setPage}
+        slug={slug}
+        onField={(field) => {
+          const name = field.slice(prefix.length + 1).split(".")[0];
+          if (story && name !== "image") setPage(ON_STORY_PAGE.includes(name) ? address : HOME);
+        }}
         onDone={() => setSplit(false)}
       >
+        {story && <p className="rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-950">The name, summary and tools show on this project’s card on the home page. Its case study page has its own words, written in the code.</p>}
         {checklist}
         <div className={cardClass}>{side}</div>
         <div className={cardClass}>{main}</div>
@@ -90,7 +101,7 @@ export function EditScreen({ slug }: { slug: string }) {
         {canDelete(slug) && <button type="button" className={dangerClass} onClick={() => void destroy()}><Trash2 className="size-4" /> Delete</button>}
       </PageHeader>
 
-      {isStory(slug) && (
+      {story && (
         <p className="mb-3 flex items-start gap-2 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-950">
           <Lock className="mt-0.5 size-4 shrink-0" /> This project has its own hand-built case study. The fields here change its card and details; the story itself is in the code.
         </p>
