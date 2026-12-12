@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, History, Home, Image as ImageIcon, Images, KeyRound, LogOut, Menu, Search, Type, X } from "lucide-react";
+import { ExternalLink, Eye, History, Home, Image as ImageIcon, Images, KeyRound, LogOut, Menu, Search, Type, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -87,7 +87,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <header className="flex items-center gap-2 px-3 py-3 lg:px-4 lg:py-2">
           <button type="button" aria-label="Open menu" className={`${buttonClass} !px-2.5 lg:hidden`} onClick={() => setOpenOn(pathname)}><Menu className="size-5" /></button>
           <SearchBox />
-          <a href="/" target="_blank" rel="noopener" aria-label="View live website" className={`${buttonClass} ml-auto`}>
+          <a href="/admin/preview" target="_blank" rel="noopener" aria-label="Preview changes" className={`${buttonClass} ml-auto`}>
+            <Eye className="size-4" /> <span className="hidden sm:inline">Preview</span>
+          </a>
+          <a href="/" target="_blank" rel="noopener" aria-label="View live website" className={buttonClass}>
             <ExternalLink className="size-4" /> <span className="hidden sm:inline">View website</span>
           </a>
         </header>

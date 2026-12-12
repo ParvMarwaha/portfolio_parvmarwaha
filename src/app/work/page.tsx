@@ -1,18 +1,8 @@
 import type { Metadata } from "next";
-import WorkIndex from "@/components/WorkIndex";
-import SiteFooter from "@/components/SiteFooter";
+import IndexView from "@/components/work/IndexView";
 
 export const metadata: Metadata = { title: "Index" };
 
 export default function WorkPage() {
-  return (
-    <>
-      <main className="min-h-screen px-4 pb-20 pt-28 md:px-6 md:pb-28 md:pt-36">
-        <div className="mx-auto max-w-[100vw]">
-        <WorkIndex />
-        </div>
-      </main>
-      <SiteFooter />
-    </>
-  );
+  return <IndexView />;
 }

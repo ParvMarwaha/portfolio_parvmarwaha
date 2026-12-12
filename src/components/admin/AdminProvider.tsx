@@ -5,8 +5,9 @@
  * Drafts are saved in this browser until "Publish" turns them into one commit.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { draftKey, loadDrafts } from "@/lib/admin/draft-key";
-import { idbGet, idbSet } from "@/lib/admin/idb";
+import { draftKey } from "@/lib/admin/draft-key";
+import { idbSet } from "@/lib/admin/idb";
+import { loadSaved, type Saved } from "@/lib/admin/saved";
 import { sendImage, uploadImage } from "@/lib/admin/upload-client";
 import { buildContent, type ContentIssue } from "@/lib/content/build";
 import { nameIssues, parseFile, serializeFile, validateContent } from "@/lib/content/format";
@@ -15,9 +16,6 @@ import type { PublishProblem } from "@/lib/admin/publish";
 
 export type Data = Record<string, unknown>;
 type RemoteFile = { version: string; data: Data | null; text: string };
-type Draft = { data: Data | null; baseVersion: string | null };
-type Upload = { ref: string; dataUrl: string; published?: boolean };
-type Saved = { drafts: Record<string, Draft>; uploads: Record<string, Upload> };
 
 export type PublishState =
   | { kind: "idle" }
@@ -94,9 +92,7 @@ export function AdminProvider({ email, userName, project, children }: { email: s
 
   useEffect(() => {
     let cancelled = false;
-    // The second place is where this site kept drafts before the master had a name for each project.
-    const drafts = loadDrafts<Saved>(project, email).then((found) => found ?? idbGet<Saved>(`portfolio:drafts:${email}`));
-    Promise.all([fetchRemote(), drafts.catch(() => undefined)])
+    Promise.all([fetchRemote(), loadSaved(project, email).catch(() => undefined)])
       .then(([content, stored]) => {
         if (cancelled) return;
         if (stored) {
@@ -117,6 +113,8 @@ export function AdminProvider({ email, userName, project, children }: { email: s
       savedRef.current = next(savedRef.current);
       setSaved(savedRef.current);
       idbSet(storageKey, savedRef.current)
+        // The live preview listens for this.
+        .then(() => window.dispatchEvent(new Event("cms:saved")))
         .catch((error) => console.error("Could not save draft", error));
     },
     [storageKey],

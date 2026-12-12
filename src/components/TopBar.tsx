@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { site } from "@/content/site";
+import { site as liveSite } from "@/content/site";
+import type { ContentProps } from "@/content/projects";
 import { getLenis } from "@/utils/lenis";
 import Magnetic from "@/components/ui/Magnetic";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
@@ -15,9 +16,13 @@ import NavLinks, { LINKS as links } from "@/components/NavLinks";
 const pillBase = "rounded-full ring-1 ring-ink/10 md:backdrop-blur-md";
 const pill = `${pillBase} bg-paper md:bg-paper/85`;
 
-/** Three floating pills (name, navigation, hire) so it stays legible over any content. */
-export default function TopBar() {
-  const pathname = usePathname();
+/**
+ * Three floating pills (name, navigation, hire) so it stays legible over any content.
+ * `preview`: the page the admin's preview is showing. The music is left out there.
+ */
+export default function TopBar({ site = liveSite, preview }: { preview?: string } & Pick<ContentProps, "site">) {
+  const route = usePathname();
+  const pathname = preview ?? route;
   const [open, setOpen] = useState(false);
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) {
@@ -33,7 +38,7 @@ export default function TopBar() {
 
   return (
     <>
-      <SoundBrain />
+      {!preview && <SoundBrain />}
       {/* The bar sits on the same full-width column as the page content, so its edges line up with everything below it. */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-[60] px-4 pt-3 md:px-6 md:pt-5">
         <div className="relative mx-auto flex w-full max-w-[100vw] items-start justify-between">

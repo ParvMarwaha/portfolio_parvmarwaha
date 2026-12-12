@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowLeft, Lock, Trash2 } from "lucide-react";
+import { ArrowLeft, Columns2, Eye, Lock, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { isStory, projectFields, SIDE_FIELDS, type Field } from "@/lib/admin/fields";
 import { contentPath } from "@/lib/content/paths";
 import { useAdmin, type Data } from "../AdminProvider";
@@ -10,7 +11,8 @@ import { Checklist } from "../Checklist";
 import { canDelete, projectsIn } from "../content";
 import { Fields } from "../Fields";
 import { PageHeader, Pill, useConfirm } from "../kit";
-import { cardClass, dangerClass } from "../ui";
+import { SplitView } from "../SplitView";
+import { accentClass, buttonClass, cardClass, dangerClass } from "../ui";
 import { useErrors } from "../useErrors";
 import { projectState } from "./List";
 
@@ -20,6 +22,9 @@ export function EditScreen({ slug }: { slug: string }) {
   const { get, published, update, revision } = useAdmin();
   const confirm = useConfirm();
   const router = useRouter();
+  const [split, setSplit] = useState(false);
+  const address = `/work/${slug}`;
+  const [page, setPage] = useState(address);
   const data = get(path);
   const projects = projectsIn(data);
   const index = projects.findIndex((p) => p.slug === slug);
@@ -43,6 +48,29 @@ export function EditScreen({ slug }: { slug: string }) {
     save(projects.filter((_, i) => i !== index));
   }
 
+  const main = form(fields.filter((f) => !SIDE_FIELDS.includes(f.name)));
+  const side = form(fields.filter((f) => SIDE_FIELDS.includes(f.name)));
+  const checklist = <Checklist path={path} data={data} fields={fields} prefix={prefix} />;
+  const pill = state === "live" ? !project.hidden && <Pill tone="live">Live</Pill> : <Pill tone={state}>{state === "new" ? "New, not published" : "Edited, not published"}</Pill>;
+
+  if (split) {
+    return (
+      <SplitView
+        key={revision}
+        title={String(project.title || "Untitled")}
+        status={pill}
+        pages={[{ label: "Its page", url: address }, { label: "Home page", url: "/#work" }]}
+        page={page}
+        onPage={setPage}
+        onDone={() => setSplit(false)}
+      >
+        {checklist}
+        <div className={cardClass}>{side}</div>
+        <div className={cardClass}>{main}</div>
+      </SplitView>
+    );
+  }
+
   return (
     // Remounting on revision resets the form after changes are discarded.
     <div key={revision}>
@@ -52,11 +80,13 @@ export function EditScreen({ slug }: { slug: string }) {
         hint={
           <span className="flex flex-wrap items-center gap-2">
             {project.hidden ? <Pill tone="hidden">Hidden</Pill> : null}
-            {state === "live" ? !project.hidden && <Pill tone="live">Live</Pill> : <Pill tone={state}>{state === "new" ? "New, not published" : "Edited, not published"}</Pill>}
-            <span>/work/{slug}</span>
+            {pill}
+            <span>{address}</span>
           </span>
         }
       >
+        <button type="button" className={`${accentClass} max-lg:hidden`} onClick={() => setSplit(true)}><Columns2 className="size-4" /> Edit with live preview</button>
+        <a className={`${buttonClass} lg:hidden`} href={`/admin/preview?path=${address}`} target="_blank" rel="noopener"><Eye className="size-4" /> Preview</a>
         {canDelete(slug) && <button type="button" className={dangerClass} onClick={() => void destroy()}><Trash2 className="size-4" /> Delete</button>}
       </PageHeader>
 
@@ -65,11 +95,11 @@ export function EditScreen({ slug }: { slug: string }) {
           <Lock className="mt-0.5 size-4 shrink-0" /> This project has its own hand-built case study. The fields here change its card and details; the story itself is in the code.
         </p>
       )}
-      <div className="mb-3"><Checklist path={path} data={data} fields={fields} prefix={prefix} /></div>
+      <div className="mb-3">{checklist}</div>
 
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className={`${cardClass} min-w-0`}>{form(fields.filter((f) => !SIDE_FIELDS.includes(f.name)))}</div>
-        <div className={cardClass}>{form(fields.filter((f) => SIDE_FIELDS.includes(f.name)))}</div>
+        <div className={`${cardClass} min-w-0`}>{main}</div>
+        <div className={cardClass}>{side}</div>
       </div>
     </div>
   );

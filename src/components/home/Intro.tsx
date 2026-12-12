@@ -1,7 +1,7 @@
 "use client";
 
-import { projects, isOfType, type ProjectType } from "@/content/projects";
-import { site } from "@/content/site";
+import { projects as liveProjects, isOfType, type ContentProps, type Project, type ProjectType } from "@/content/projects";
+import { site as liveSite } from "@/content/site";
 import { getLenis, rem } from "@/utils/lenis";
 import Reveal from "@/components/ui/Reveal";
 
@@ -9,7 +9,7 @@ import Reveal from "@/components/ui/Reveal";
  * Who I am, as one text layer on the canvas. The kinds of work in it are selectable layers: hover one and it gets a
  * selection box with a count, click it and the frames below are filtered to that kind.
  */
-function Layer({ type, children }: { type: ProjectType; children: React.ReactNode }) {
+function Layer({ type, projects, children }: { type: ProjectType; projects: Project[]; children: React.ReactNode }) {
   const n = projects.filter((p) => isOfType(p, type)).length;
   const show = () => {
     window.dispatchEvent(new CustomEvent<ProjectType>("pm:filter", { detail: type }));
@@ -41,7 +41,7 @@ function Layer({ type, children }: { type: ProjectType; children: React.ReactNod
 /** The words in the sentence that filter the work (the CMS makes sure they stay in it: INTRO_WORDS in lib/content/schema). */
 const LAYERS: Record<string, ProjectType> = { interfaces: "UI/UX", identities: "Branding", experiences: "Motion" };
 
-export default function Intro() {
+export default function Intro({ site = liveSite, projects = liveProjects }: ContentProps) {
   const facts: [string, React.ReactNode][] = [
     ["Works in", site.tools.join(", ")],
     ["Based in", "India"],
@@ -63,7 +63,7 @@ export default function Intro() {
               part === "designer" ? (
                 <em key={i} className="font-display font-normal italic">{part}</em>
               ) : part in LAYERS ? (
-                <Layer key={i} type={LAYERS[part]}>{part}</Layer>
+                <Layer key={i} type={LAYERS[part]} projects={projects}>{part}</Layer>
               ) : (
                 part
               )

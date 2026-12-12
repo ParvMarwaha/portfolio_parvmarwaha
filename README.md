@@ -36,8 +36,10 @@ and the About portrait. Rules the CMS enforces (`src/lib/content/schema.ts`): at
 always present, Varnmala's 12 pictures, and the three clickable words in the home sentence.
 
 The CMS comes from a shared master (`cms.json` says which version). Files listed in the add-cms skill's `copy.txt` are
-identical in every project: change them in the master, not here. There is no live preview yet, because the components
-read content straight from the files.
+identical in every project: change them in the master, not here. **Preview** draws
+the real pages with the unpublished edits: page components take `site` and `projects` as props, and fall back to the
+live content (`ContentProps` in `src/content/projects.ts`). A new page that shows editable content needs the same
+props, and a line in `src/components/admin/PreviewSite.tsx`.
 
 ## The idea
 

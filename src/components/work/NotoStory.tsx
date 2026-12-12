@@ -4,7 +4,7 @@ import RevealImage from "./RevealImage";
 import AppDemo from "./AppDemo";
 import AccentPicker from "./AccentPicker";
 import { Band, H, Sub, Text, Bullets } from "./story";
-import { getProject } from "@/content/projects";
+import type { Project } from "@/content/projects";
 
 // Noto's own typeface, loaded only on this page for the type specimen. It comes straight from Google Fonts in the
 // browser (as in the app itself), not through next/font: the host's build server could not fetch it at build time.
@@ -79,8 +79,7 @@ function Split({ children, screen, flip = false }: { children: React.ReactNode; 
  * alternating bands. Every screen is from the app's demo build, filled with made-up data; the last section is that
  * build, running in the page.
  */
-export default function NotoStory() {
-  const p = getProject("noto")!;
+export default function NotoStory({ project: p }: { project: Project }) {
   const sections = [
     { id: "overview", label: "Overview", preview: p.image },
     { id: "research", label: "Research", preview: `${N}/chart.webp`, fit: "top" as const },

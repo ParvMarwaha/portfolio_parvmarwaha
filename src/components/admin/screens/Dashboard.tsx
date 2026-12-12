@@ -1,11 +1,11 @@
 "use client";
 
-import { AlertTriangle, ArrowRight, EyeOff, Images, Phone, Type, User } from "lucide-react";
+import { AlertTriangle, ArrowRight, Eye, EyeOff, Images, Phone, Type, User } from "lucide-react";
 import Link from "next/link";
 import { contentPath } from "@/lib/content/paths";
 import { useAdmin } from "../AdminProvider";
 import { adminLink, nameOf, projectsIn } from "../content";
-import { accentClass, cardClass } from "../ui";
+import { accentClass, buttonClass, cardClass } from "../ui";
 import { useHistory, usePublishSummary, when } from "../useHistory";
 
 const actions = [
@@ -43,9 +43,10 @@ export function Dashboard() {
             <span className="inline-block rounded-full bg-white px-3 py-1 text-xs font-medium">{count ? "Not live yet" : "All published"}</span>
             <h2 className="mt-4 text-2xl font-medium tracking-tight sm:text-3xl">{count ? "Ready when you are" : "What would you like to change?"}</h2>
             <p className="mt-1 max-w-md text-sm text-black/60">
-              {count ? "Visitors see nothing until you publish." : "Edit anything, then publish. It goes live in a minute or two."}
+              {count ? "Check how it looks, then publish. Visitors see nothing until you do." : "Edit anything, preview it, then publish. It goes live in a minute or two."}
             </p>
-            <div className="mt-6 flex justify-end">
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <a href="/admin/preview" target="_blank" rel="noopener" className={buttonClass}><Eye className="size-4" /> Preview website</a>
               {count ? (
                 <button type="button" className={accentClass} disabled={publishState.kind === "publishing"} onClick={() => void publish()}>Publish now</button>
               ) : (

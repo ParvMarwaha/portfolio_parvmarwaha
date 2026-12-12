@@ -11,7 +11,7 @@ import FlipBook from "./FlipBook";
 import RevealImage from "./RevealImage";
 import LogoStage from "./LogoStage";
 import { Band, H, Sub, Text, Bullets, Picture } from "./story";
-import { getProject } from "@/content/projects";
+import type { Project } from "@/content/projects";
 
 // The two Roots typefaces, loaded only on this page. Zilla Slab comes in five fixed weights; Plus Jakarta Sans is
 // variable, so its weight can move smoothly in the type specimen.
@@ -117,9 +117,9 @@ const SECTIONS = [
  * The Roots Foundation case study, kept quiet on purpose: a small title, the cover, then short sections in one narrow
  * column on alternating bands, each with a line or two of text and one or two pictures.
  */
-export default function RootsStory() {
+export default function RootsStory({ project }: { project: Project }) {
   // Set `prototype` on the Roots entry in src/content/projects.ts (a Figma prototype share link) and it appears here.
-  const prototype = getProject("roots-foundation")?.prototype;
+  const { prototype } = project;
   const details: [string, string][] = [
     ["My role", "Research, brand identity, information architecture, UI design"],
     ["Timeline", "January to May 2026"],

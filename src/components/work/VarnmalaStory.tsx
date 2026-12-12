@@ -5,7 +5,7 @@ import ThenNow, { type ThenNowPair } from "./ThenNow";
 import AppDemo from "./AppDemo";
 import VideoEmbed from "@/components/VideoEmbed";
 import { Band, H, Sub, Text, Bullets, Picture } from "./story";
-import { getProject } from "@/content/projects";
+import type { Project } from "@/content/projects";
 
 const V = "/images/varnmala";
 const ORANGE = "#FF5C00";
@@ -109,8 +109,7 @@ const PAIRS: ThenNowPair[] = [
  * sections on alternating bands. The research and design come from the 2025 project; the last two sections show how
  * it changed when it was built in 2026, and the app itself.
  */
-export default function VarnmalaStory() {
-  const p = getProject("varnmala")!;
+export default function VarnmalaStory({ project: p }: { project: Project }) {
   // The Behance images, in their order there.
   const [, , , , , , , , , wireframes, , screens] = p.gallery;
   const sections = [

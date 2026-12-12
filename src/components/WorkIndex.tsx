@@ -3,15 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { gsap } from "@/utils/gsap";
-import { projects, numberOf, displayTitle, projectHref, projectsOpenOnBehance, isOfType, TYPES, type ProjectType } from "@/content/projects";
+import { projects as liveProjects, numberOf, displayTitle, projectHref, projectsOpenOnBehance, isOfType, TYPES, type ContentProps, type ProjectType } from "@/content/projects";
 import RemoteImage from "@/components/ui/RemoteImage";
 
-// Only the kinds there is work for (no empty filter).
-const filters: ("All" | ProjectType)[] = ["All", ...TYPES.filter((t) => projects.some((p) => isOfType(p, t)))];
+type Filter = "All" | ProjectType;
 
 /** The whole canvas as a plain, scannable list. Pointing at a row floats its image beside the cursor. */
-export default function WorkIndex() {
-  const [filter, setFilter] = useState<(typeof filters)[number]>("All");
+export default function WorkIndex({ projects = liveProjects }: ContentProps) {
+  // Only the kinds there is work for (no empty filter).
+  const filters: Filter[] = ["All", ...TYPES.filter((t) => projects.some((p) => isOfType(p, t)))];
+  const [filter, setFilter] = useState<Filter>("All");
   const [hover, setHover] = useState<string | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -67,7 +68,7 @@ export default function WorkIndex() {
           const row = (
             <>
               <span className="label">
-                <span className="px-1 transition-colors group-hover:bg-vermilion group-hover:text-white">{numberOf(p)}</span>
+                <span className="px-1 transition-colors group-hover:bg-vermilion group-hover:text-white">{numberOf(p, projects)}</span>
               </span>
               <span className="text-3xl font-medium tracking-tighter transition-transform duration-500 group-hover:translate-x-2 md:text-6xl">
                 {displayTitle(p)}

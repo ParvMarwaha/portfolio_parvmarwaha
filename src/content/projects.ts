@@ -1,4 +1,5 @@
 // Real projects, taken from Parv's Behance profile (titles, dates, tools, fields and images).
+import type { Site } from "./site";
 import data from "../../content/projects.json";
 
 export type ProjectType = "UI/UX" | "Branding" | "Motion" | "Illustration" | "Others";
@@ -63,10 +64,13 @@ export const TYPES: ProjectType[] = ["UI/UX", "Branding", "Motion", "Illustratio
 export const DISCIPLINES: Discipline[] = ["UI/UX", "Branding", "Motion", "Illustration"];
 
 export const pad2 = (n: number) => String(n).padStart(2, "0");
-export const numberOf = (p: Project) => pad2(projects.indexOf(p) + 1);
+export const numberOf = (p: Project, list = projects) => pad2(list.indexOf(p) + 1);
 export const displayTitle = (p: Project) => (p.kind ? `${p.title} // ${p.kind}` : p.title);
 export const getProject = (slug: string) => projects.find((p) => p.slug === slug);
-export const nextOf = (slug: string) => {
-  const i = projects.findIndex((p) => p.slug === slug);
-  return projects[(i + 1) % projects.length];
+export const nextOf = (slug: string, list = projects) => {
+  const i = list.findIndex((p) => p.slug === slug);
+  return list[(i + 1) % list.length];
 };
+
+/** Page components read the live content by default; the admin's preview hands them unpublished content instead. */
+export type ContentProps = { site?: Site; projects?: Project[] };

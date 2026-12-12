@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { projects, displayTitle, projectHref, projectsOpenOnBehance, isOfType, TYPES, type Project, type ProjectType } from "@/content/projects";
+import { projects as liveProjects, displayTitle, projectHref, projectsOpenOnBehance, isOfType, TYPES, type ContentProps, type Project, type ProjectType } from "@/content/projects";
 import RemoteImage from "@/components/ui/RemoteImage";
 
-// Only the kinds there is work for (no empty filter).
-const filters: ("All" | ProjectType)[] = ["All", ...TYPES.filter((t) => projects.some((p) => isOfType(p, t)))];
+type Filter = "All" | ProjectType;
 
 /**
  * One project as a frame on the canvas: the frame's name above it (like a design file), the cover, and on hover the
@@ -114,8 +113,10 @@ function Frame({ project }: { project: Project }) {
 }
 
 /** All the work as frames on the canvas, with page-tab style filters. The words in the intro can pick a filter too. */
-export default function WorkGrid() {
-  const [filter, setFilter] = useState<(typeof filters)[number]>("All");
+export default function WorkGrid({ projects = liveProjects }: ContentProps) {
+  // Only the kinds there is work for (no empty filter).
+  const filters: Filter[] = ["All", ...TYPES.filter((t) => projects.some((p) => isOfType(p, t)))];
+  const [filter, setFilter] = useState<Filter>("All");
   const rows = projects.filter((p) => filter === "All" || isOfType(p, filter));
 
   useEffect(() => {

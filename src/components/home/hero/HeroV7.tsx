@@ -3,8 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { site } from "@/content/site";
-import { projects, projectHref, linkTarget } from "@/content/projects";
+import { site as liveSite } from "@/content/site";
+import { projects as liveProjects, projectHref, linkTarget, type ContentProps } from "@/content/projects";
 import { useIstClock } from "@/components/hero/LetterHeadline";
 import Magnetic from "@/components/ui/Magnetic";
 import RemoteImage from "@/components/ui/RemoteImage";
@@ -81,10 +81,6 @@ const POKES: { line: string; act: "hop" | "spin" | "dizzy" | "stretch" | "confet
   { line: "Poke me again and I'll auto-layout you.", act: "hop" },
 ];
 
-const WORK = projects.slice(0, 8);
-// The cover line: its first word is set in the serif.
-const COVER_FIRST = site.coverLine.split(" ")[0];
-const COVER_REST = site.coverLine.slice(COVER_FIRST.length);
 
 // What Kern says first: it has just set the name straight, and it can pull work out of any letter.
 const HELLO = {
@@ -105,7 +101,11 @@ function KernFace({ setterRef, lookRef }: { setterRef: React.RefObject<((f: Face
   return <KernArt face={face} lookRef={lookRef} />;
 }
 
-export default function HeroV7() {
+export default function HeroV7({ site = liveSite, projects = liveProjects }: ContentProps) {
+  // The work Kern can pull out of a letter, and the cover line: its first word is set in the serif.
+  const WORK = projects.slice(0, 8);
+  const coverFirst = site.coverLine.split(" ")[0];
+  const coverRest = site.coverLine.slice(coverFirst.length);
   const entered = useEntered();
   const time = useIstClock();
   const router = useRouter();
@@ -1443,7 +1443,7 @@ export default function HeroV7() {
     else if (c.act === "next") setWorkIdx((i) => (i + 1) % WORK.length);
   };
 
-  const p = WORK[workIdx];
+  const p = WORK[workIdx] ?? WORK[0];
   const line = node ? NODES[node] : null;
   const chip =
     "rounded-full px-2.5 py-1.5 text-[0.75rem] font-medium md:px-3 md:text-[0.8125rem] tracking-tight ring-1 ring-paper/30 transition-colors hover:bg-paper hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-butter";
@@ -1723,7 +1723,7 @@ export default function HeroV7() {
           <div className="v7-up flex flex-col gap-3 border-t border-paper/20 pt-3 md:flex-row md:items-center md:justify-between md:gap-8 md:pt-5">
             <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:gap-6">
               <p className="max-w-[24rem] text-balance text-[1rem] font-medium leading-snug tracking-tight text-paper md:text-[1.1875rem]">
-                <em className="font-display text-[1.15em] font-normal italic text-butter">{COVER_FIRST}</em>{COVER_REST}
+                <em className="font-display text-[1.15em] font-normal italic text-butter">{coverFirst}</em>{coverRest}
               </p>
               <p className="flex w-fit items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.8125rem] font-medium tracking-tight text-paper ring-1 ring-paper/25">
                 <span className="relative flex h-2 w-2">

@@ -3,10 +3,11 @@
 import type { SiteData } from "@/lib/content/schema";
 import data from "../../content/site.json";
 
-const content: SiteData = data;
-
-export const site = {
+export const toSite = (content: SiteData) => ({
   ...content,
   /** The phone number as a link: digits only, with the + of the country code. */
   phoneHref: `tel:${content.phone.replace(/[^+\d]/g, "")}`,
-};
+});
+export type Site = ReturnType<typeof toSite>;
+
+export const site = toSite(data);

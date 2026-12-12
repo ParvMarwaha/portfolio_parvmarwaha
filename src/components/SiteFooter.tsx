@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { site } from "@/content/site";
+import { site as liveSite } from "@/content/site";
+import type { ContentProps } from "@/content/projects";
 import LetterHeadline from "@/components/hero/LetterHeadline";
 import KernCameo from "@/components/kern/KernCameo";
 
@@ -9,7 +10,7 @@ import KernCameo from "@/components/kern/KernCameo";
  * around the site. Its content sits on the same full-width column (with side gutters) as every page.
  * `cta={false}` drops the hiring row (the contact page already is one).
  */
-export default function SiteFooter({ cta = true }: { cta?: boolean }) {
+export default function SiteFooter({ cta = true, site = liveSite }: { cta?: boolean } & Pick<ContentProps, "site">) {
   const pill = "rounded-full px-5 py-2.5 text-[0.875rem] font-medium tracking-normal ring-1 ring-paper/40 transition-colors hover:bg-paper hover:text-cobalt";
   const link = "transition-colors hover:text-paper";
   return (

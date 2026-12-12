@@ -67,9 +67,9 @@
     color: #fff;
   }
 
-  /* The site draws its own cursor. The /admin screens (.cms) keep the normal one. */
+  /* The site draws its own cursor. The /admin screens (.cms) and their preview keep the normal one. */
   @media (pointer: fine) {
-    html:not(:has(.cms)) :is(body, a, button, [data-cursor="hover"]) {
+    html:not(:has(.cms, .site-preview)) :is(body, a, button, [data-cursor="hover"]) {
       cursor: none !important;
     }
   }
@@ -194,8 +194,4 @@ html[data-fx="xray"] h2 {
 }
 .cms .hero-sky {
   background: radial-gradient(120% 140% at 100% 0%, #a9d4ff 0%, #d9ecff 35%, #ffffff 75%);
-}
-/* The shared publish bar links to a live preview, which this site does not have yet. */
-.cms a[href^="/admin/preview"] {
-  display: none;
 }
