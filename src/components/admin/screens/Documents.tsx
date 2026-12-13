@@ -16,11 +16,14 @@ import { useErrors } from "../useErrors";
 /** Where each card shows up on the website. Search text shows on no page. */
 const pageOf: Record<string, string> = { home: "/", contact: "/contact", about: "/about" };
 const pages = [{ label: "Home", url: "/" }, { label: "About", url: "/about" }, { label: "Contact", url: "/contact" }];
+const pageFor = (field: string) => {
+  const name = field.split(".")[0];
+  return pageOf[siteGroups.find((group) => group.fields.some((f) => f.name === name))?.id ?? ""];
+};
 
 export function TextScreen() {
   const { get, update, revision, changes } = useAdmin();
   const [split, setSplit] = useState(false);
-  const [page, setPage] = useState("/");
   const path = contentPath.site;
   const data = get(path);
   const errors = useErrors(path, data);
@@ -28,8 +31,7 @@ export function TextScreen() {
 
   const checklist = <Checklist path={path} data={data} fields={siteFields} />;
   const cards = siteGroups.map((group) => (
-    // Working on a card shows the page it belongs to, when the preview is open.
-    <section key={group.id} id={group.id} onFocus={() => pageOf[group.id] && setPage(pageOf[group.id])} className={`${cardClass} mb-3 break-inside-avoid scroll-mt-4`}>
+    <section key={group.id} id={group.id} className={`${cardClass} mb-3 break-inside-avoid scroll-mt-4`}>
       <h2 className="text-lg font-medium">{group.title}</h2>
       {group.note && <p className="text-xs text-black/50">{group.note}</p>}
       <div className="mt-4">
@@ -41,7 +43,7 @@ export function TextScreen() {
   if (split) {
     const edited = changes.some((c) => c.path === path);
     return (
-      <SplitView key={revision} title="Text & contact" status={edited ? <Pill tone="edited">Edited, not published</Pill> : <Pill tone="live">Live</Pill>} pages={pages} page={page} onPage={setPage} onDone={() => setSplit(false)}>
+      <SplitView key={revision} title="Text & contact" status={edited ? <Pill tone="edited">Edited, not published</Pill> : <Pill tone="live">Live</Pill>} pages={pages} pageFor={pageFor} onDone={() => setSplit(false)}>
         {checklist}
         {cards}
       </SplitView>

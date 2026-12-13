@@ -2,6 +2,7 @@
 
 import { AlertTriangle, ArrowRight, Eye, EyeOff, Images, Phone, Type, User } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { contentPath } from "@/lib/content/paths";
 import { useAdmin } from "../AdminProvider";
 import { adminLink, nameOf, projectsIn } from "../content";
@@ -18,6 +19,7 @@ const actions = [
 export function Dashboard() {
   const { get, changes, issues, userName, mode, preview, publish, publishState } = useAdmin();
   const { records } = useHistory();
+  const passwordChanged = useSearchParams().get("password") === "changed";
   const summarise = usePublishSummary();
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -31,6 +33,11 @@ export function Dashboard() {
 
   return (
     <>
+      {passwordChanged && (
+        <p role="status" className="mb-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          Your password has been changed. Other devices will be logged out within a minute.
+        </p>
+      )}
       <h1 className="text-4xl font-medium tracking-tight">{greeting}, {userName.split(" ")[0]}</h1>
       <p className="mt-1 text-sm text-black/55">
         {count ? "You have changes waiting to be published." : "Your website is up to date with everything you have written."}

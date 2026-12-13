@@ -17,7 +17,7 @@ import { useErrors } from "../useErrors";
 import { projectState } from "./List";
 
 const path = contentPath.projects;
-const HOME = "/#work";
+const home = { label: "Home page", url: "/#work" };
 /** What a hand-built case study does take from the admin. */
 const ON_STORY_PAGE = ["gallery", "vimeo", "prototype"];
 
@@ -27,9 +27,9 @@ export function EditScreen({ slug }: { slug: string }) {
   const router = useRouter();
   const [split, setSplit] = useState(false);
   const address = `/work/${slug}`;
+  const itsPage = { label: "Its page", url: address };
   // A hand-built case study has its own words, so most fields only show on the project's card on the home page.
   const story = isStory(slug);
-  const [page, setPage] = useState(story ? HOME : address);
   const data = get(path);
   const projects = projectsIn(data);
   const index = projects.findIndex((p) => p.slug === slug);
@@ -64,14 +64,12 @@ export function EditScreen({ slug }: { slug: string }) {
         key={revision}
         title={String(project.title || "Untitled")}
         status={pill}
-        pages={[{ label: "Its page", url: address }, { label: "Home page", url: HOME }]}
-        page={page}
-        onPage={setPage}
-        slug={slug}
-        onField={(field) => {
+        pages={story ? [home, itsPage] : [itsPage, home]}
+        pageFor={(field) => {
           const name = field.slice(prefix.length + 1).split(".")[0];
-          if (story && name !== "image") setPage(ON_STORY_PAGE.includes(name) ? address : HOME);
+          return !story || name === "image" ? undefined : ON_STORY_PAGE.includes(name) ? address : home.url;
         }}
+        item={slug}
         onDone={() => setSplit(false)}
       >
         {story && <p className="rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-950">The name, summary and tools show on this project’s card on the home page. Its case study page has its own words, written in the code.</p>}

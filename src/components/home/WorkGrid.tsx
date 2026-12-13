@@ -97,7 +97,7 @@ function Frame({ project }: { project: Project }) {
   );
 
   return (
-    <div ref={rootRef} data-project={project.slug} className="group/card">
+    <div ref={rootRef} data-preview-item={project.slug} className="group/card">
       {external ? (
         <a href={href} target="_blank" rel="noopener noreferrer" className="group block" data-cursor-label="Open">
           {body}

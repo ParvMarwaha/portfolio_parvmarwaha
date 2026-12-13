@@ -11,8 +11,9 @@ import HomeView from "@/components/home/HomeView";
 import TopBar from "@/components/TopBar";
 import IndexView from "@/components/work/IndexView";
 import ProjectView from "@/components/work/ProjectView";
-import { draftChannel, loadSaved } from "@/lib/admin/saved";
+import { loadSaved } from "@/lib/admin/saved";
 import { previewContent, type Files } from "@/lib/content/preview";
+import { usePreviewSync, type Look } from "./usePreviewSync";
 
 type Loaded = ReturnType<typeof previewContent>;
 
@@ -25,31 +26,15 @@ async function loadFiles(): Promise<Files> {
   return ((await response.json()) as { files: Files }).files;
 }
 
-/** What is being edited: its words, and the project it belongs to. */
-type Look = { text: string; slug?: string; flash?: boolean };
-const squash = (text: string) => text.replace(/\s+/g, " ").trim();
-
-/** Brings the words being edited into view, so a change is never made off screen. */
-function reveal({ text, slug, flash }: Look) {
+/** What the shared preview code (usePreviewSync) cannot know about this site's home page. */
+function followOnHome({ text, item }: Look) {
+  // A project's card keeps its note hidden until a mouse is over it, so the one being edited is marked (globals.css).
   document.querySelectorAll("[data-editing]").forEach((el) => el.removeAttribute("data-editing"));
-  // On the home page a project is its card; the card's note normally needs a mouse over it.
-  const card = slug ? document.querySelector<HTMLElement>(`[data-project="${slug}"]`) : null;
-  card?.setAttribute("data-editing", "");
-  const root = card ?? document.querySelector(".site-preview main");
-  const words = squash(text);
-  const found = words.length > 1 && root
-    ? [...root.querySelectorAll<HTMLElement>("*")]
-        .filter((el) => el.getClientRects().length && squash(el.textContent ?? "").includes(words))
-        .sort((a, b) => a.textContent!.length - b.textContent!.length)[0]
-    : undefined;
-  const target = found ?? card;
-  if (!target) return;
-  if (target.closest("[data-hero-sticky]")) window.scrollTo({ top: 0, behavior: "smooth" });
-  else {
-    const box = target.getBoundingClientRect();
-    if (box.top < 80 || box.bottom > window.innerHeight - 20) (card ?? target).scrollIntoView({ block: "center", behavior: "smooth" });
-  }
-  if (flash) target.animate([{ outline: "3px solid #FFB800", outlineOffset: "6px" }, { outline: "3px solid transparent", outlineOffset: "6px" }], { duration: 1600, easing: "ease-in" });
+  if (item) return document.querySelector(`[data-preview-item="${CSS.escape(item)}"]`)?.setAttribute("data-editing", "");
+  // The cover stays pinned behind the page as it scrolls, so it counts as "in view" even when it is covered.
+  const words = text.trim().toLowerCase();
+  const cover = document.querySelector("[data-hero-sticky]");
+  if (words.length > 1 && cover?.textContent?.toLowerCase().includes(words)) window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 export function PreviewSite({ projectName, email, initialPath, embed }: { projectName: string; email: string; initialPath: string; embed?: boolean }) {
@@ -58,7 +43,6 @@ export function PreviewSite({ projectName, email, initialPath, embed }: { projec
   const [error, setError] = useState("");
   // Published files are fetched once; typing only re-reads the drafts.
   const files = useRef<Files | null>(null);
-  const look = useRef<Look | null>(null);
 
   const refresh = useCallback(
     async (full = true) => {
@@ -73,37 +57,18 @@ export function PreviewSite({ projectName, email, initialPath, embed }: { projec
     [projectName, email],
   );
 
+  // There is no opening sequence here, so the cover should not wait for one.
   useEffect(() => {
-    // There is no opening sequence here, so the cover should not wait for one.
     window.__introDone = true;
-    void refresh();
-    // Coming back from the editing tab shows the latest edits.
-    const onFocus = () => void refresh();
-    // The editor beside the preview says when a draft has changed.
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      if (event.data?.type === "cms:draft") void refresh(!!event.data.full);
-      if (event.data?.type === "cms:look") {
-        look.current = event.data.look;
-        if (event.data.look.flash) reveal(event.data.look);
-      }
+  }, []);
+  usePreviewSync({ projectName, embed, refresh, loaded });
+  useEffect(() => {
+    const onLook = (event: MessageEvent) => {
+      if (event.origin === window.location.origin && event.data?.type === "cms:look") followOnHome(event.data.look);
     };
-    // A preview open in its own tab or window follows along as well.
-    const channel = draftChannel(projectName);
-    let timer: ReturnType<typeof setTimeout>;
-    channel.onmessage = ({ data }) => {
-      clearTimeout(timer);
-      timer = setTimeout(() => void refresh(!!data.published), 200);
-    };
-    if (!embed) window.addEventListener("focus", onFocus);
-    window.addEventListener("message", onMessage);
-    return () => {
-      clearTimeout(timer);
-      channel.close();
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("message", onMessage);
-    };
-  }, [refresh, embed, projectName]);
+    window.addEventListener("message", onLook);
+    return () => window.removeEventListener("message", onLook);
+  }, []);
 
   const [path, hash] = address.split("#");
   const ready = !!loaded;
@@ -113,14 +78,6 @@ export function PreviewSite({ projectName, email, initialPath, embed }: { projec
     if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [ready, path, hash]);
-
-  // Ask the editor what is being worked on once the page is drawn, and keep it in view while it changes.
-  useEffect(() => {
-    if (ready && embed) window.parent.postMessage({ type: "cms:ready" }, window.location.origin);
-  }, [ready, embed]);
-  useEffect(() => {
-    if (loaded && look.current) reveal({ ...look.current, flash: false });
-  }, [loaded]);
 
   if (error) return <p role="alert" className="p-8">{error}</p>;
   if (!loaded) return <p className="p-8">Preparing the preview…</p>;
