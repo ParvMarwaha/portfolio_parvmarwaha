@@ -58,7 +58,7 @@ const BURST = `polygon(${Array.from({ length: 32 }, (_, i) => {
 const BITS = Array.from({ length: 14 }, (_, i) => {
   const a = (i / 14) * Math.PI * 2 + 0.2;
   const far = 15 + (i % 3) * 5;
-  return { x: `${(Math.cos(a) * far).toFixed(1)}rem`, y: `${(Math.sin(a) * far * 0.8).toFixed(1)}rem`, r: `${(i % 2 ? 1 : -1) * (140 + i * 20)}deg`, shape: ["✳", "■", "▲", "●"][i % 4] };
+  return { x: `${(Math.cos(a) * far).toFixed(1)}rem`, y: `${(Math.sin(a) * far * 0.8).toFixed(1)}rem`, r: `${(i % 2 ? 1 : -1) * (140 + i * 20)}deg`, shape: ["✳︎", "■", "▲", "●"][i % 4] };
 });
 
 /** The home hero: a toy version of me says what I can do, and changes what it is made of when its head is pulled. */
@@ -309,7 +309,7 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
   };
 
   const huge = "text-[clamp(4.25rem,14vw,15rem)] font-bold leading-[0.8] tracking-[-0.06em]";
-  const band = [site.coverLine, "✳", "India © 2026", "✳", site.availability, "✳"];
+  const band = [site.coverLine, "✳︎", "India © 2026", "✳︎", site.availability, "✳︎"];
 
   return (
     <section ref={stageRef} className="relative h-[100svh] min-h-[36rem] cursor-default touch-pan-y select-none overflow-hidden" aria-label="Introduction">
@@ -406,10 +406,10 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
             <path id="pm-ring" d="M56 56m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0" fill="none" />
             <text className="fill-paper text-[11px] font-bold uppercase" letterSpacing="0.6">
               <textPath href="#pm-ring" textLength="268" className="group-data-[held=true]:hidden">
-                Pull my head ✳ Pull my head ✳
+                Pull my head ✳︎ Pull my head ✳︎
               </textPath>
               <textPath href="#pm-ring" textLength="268" className="hidden group-data-[held=true]:inline">
-                Let go now ✳ Let go now ✳ Let go now ✳
+                Let go now ✳︎ Let go now ✳︎ Let go now ✳︎
               </textPath>
             </text>
           </svg>
@@ -427,13 +427,13 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
       </button>
 
       <h1 className="pointer-events-none" aria-label={site.name}>
-        <span className={`absolute right-3 top-20 md:right-5 md:top-28 ${huge} max-md:top-auto max-md:bottom-[62%]`} aria-hidden>
+        <span className={`absolute right-3 top-20 md:right-5 md:top-28 ${huge} max-md:left-5 max-md:right-auto max-md:top-[4.75rem] max-md:text-[12.6vw]`} aria-hidden>
           <span className="relative">
             {first}
             <span className="absolute -left-[0.2em] top-[0.3em] h-[0.13em] w-[0.13em] bg-vermilion" />
           </span>
         </span>
-        <span className={`absolute bottom-20 left-3 md:bottom-6 md:left-5 ${huge} max-md:bottom-[24%]`} aria-hidden>
+        <span className={`absolute bottom-20 left-3 md:bottom-6 md:left-5 ${huge} max-md:bottom-auto max-md:left-auto max-md:right-4 max-md:top-[4.75rem] max-md:text-[12.6vw]`} aria-hidden>
           {rest.join(" ")}
         </span>
       </h1>
@@ -450,7 +450,7 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
       <p
         key={line}
         aria-live="polite"
-        className="burst-pop pointer-events-none absolute left-[calc(50%+min(11rem,22vh))] top-[36%] w-56 border border-ink bg-paper px-4 py-3 text-[1.125rem] font-medium leading-snug shadow-[4px_4px_0_var(--ink)] max-md:left-3 max-md:top-[27%] max-md:w-40 max-md:px-2.5 max-md:py-2 max-md:text-[0.8125rem]"
+        className="burst-pop pointer-events-none absolute left-[calc(50%+min(11rem,22vh))] top-[36%] w-56 border border-ink bg-paper px-4 py-3 text-[1.125rem] font-medium leading-snug shadow-[4px_4px_0_var(--ink)] max-md:left-3 max-md:top-[21%] max-md:w-40 max-md:px-2.5 max-md:py-2 max-md:text-[0.8125rem]"
       >
         <span className="sr-only">{line}</span>
         <span aria-hidden>{typed}</span>
@@ -458,7 +458,7 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
       </p>
 
       {/* the four cards */}
-      <div className="absolute left-1/2 top-[4.6rem] flex -translate-x-1/2 gap-2 max-md:bottom-[14.5%] max-md:top-auto max-md:gap-1.5" role="group" aria-label="What can you do?">
+      <div className="absolute left-1/2 top-[4.6rem] flex -translate-x-1/2 gap-2 max-md:bottom-[7.75rem] max-md:top-auto max-md:gap-1.5" role="group" aria-label="What can you do?">
         {CARDS.map((c, i) => (
           <button
             key={c.name}

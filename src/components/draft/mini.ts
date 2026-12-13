@@ -749,9 +749,11 @@ export function createMini(canvas: HTMLCanvasElement, style: Look = "clay"): Min
     shades += ((next === 3 ? 1 : 0) - shades) * Math.min(1, dt * 7);
     beret += ((next === 1 ? 1 : 0) - beret) * Math.min(1, dt * 7);
     draw(now);
-    slow = gap > 0.028 && gap < 0.2 ? slow + 1 : Math.max(0, slow - 1);
+    // A phone saving its battery draws 30 times a second on purpose: that is not being slow, and must not cost it
+    // sharpness. The opening is left out too, being busy for reasons of its own.
+    slow = gap > 0.06 && gap < 0.2 && window.__introDone !== false ? slow + 1 : Math.max(0, slow - 1);
     raf = seen && !still ? requestAnimationFrame(tick) : 0;
-    if (slow > 30 && quality > 0.5) {
+    if (slow > 45 && quality > 0.7) {
       slow = 0;
       quality -= 0.15;
       size();
