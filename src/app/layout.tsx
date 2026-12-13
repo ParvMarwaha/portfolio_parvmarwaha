@@ -10,6 +10,7 @@ import Confetti from "@/components/Confetti";
 import { site } from "@/content/site";
 import { THEME_KEY, modeScript, themeCss } from "@/content/themes";
 import FpsMeter from "@/components/FpsMeter";
+import FaviconBlink from "@/components/FaviconBlink";
 
 // Variable font: the weight axis runs 100 to 900, which the cover headline plays with.
 const grotesk = localFont({
@@ -41,7 +42,8 @@ export const viewport: Viewport = {
 // Runs before first paint. There is no intro curtain, so pages that wait for one are told it is already over.
 // Every visit opens in Cobalt, however the last one ended: an old saved palette is cleared, never restored.
 // It also sets light or dark (the saved choice, else the device) so a dark visit never flashes white.
-const introScript = `window.__introDone=true;try{localStorage.removeItem('${THEME_KEY}')}catch(e){}${modeScript}`;
+// The opening plays once per visit (and again with ?intro in the address). Decided before anything is painted.
+const introScript = `(function(){var d=false;try{d=sessionStorage.getItem("pm-intro")==="1"}catch(e){}var q=/[?&]intro\\b/.test(location.search);d=!q&&(d||window.matchMedia("(prefers-reduced-motion: reduce)").matches||location.pathname!=="/");window.__introDone=d;if(d)document.documentElement.setAttribute("data-intro","done")})();try{localStorage.removeItem('${THEME_KEY}')}catch(e){}${modeScript}`;
 
 export default function RootLayout({
   children,
@@ -63,6 +65,7 @@ export default function RootLayout({
           <SmoothScroll>
             <FpsMeter />
             <TopBar />
+            <FaviconBlink />
             <Confetti />
             {children}
           </SmoothScroll>

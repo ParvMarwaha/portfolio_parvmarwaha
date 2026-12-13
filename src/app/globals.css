@@ -61,6 +61,10 @@
   html[data-intro="done"] .preloader {
     display: none;
   }
+  /* If the scripts never arrive, the curtain still lifts. */
+  .preloader {
+    animation: preloader-fail 0s 8s forwards;
+  }
 
   ::selection {
     background: var(--cobalt);
@@ -152,6 +156,44 @@
   30% { scale: 1.06; opacity: 1; }
   70% { opacity: 1; }
   100% { scale: 1.15; opacity: 0; visibility: hidden; }
+}
+/* The opening: a star-shaped hole bursts open round the little one. */
+.preloader-wash {
+  transform-box: view-box;
+  transform-origin: 50% 46%;
+  animation: preloader-wash 650ms cubic-bezier(0.65, 0, 0.3, 1) both;
+}
+.preloader-pop {
+  animation: preloader-pop 700ms cubic-bezier(0.2, 1.35, 0.35, 1) both;
+}
+.preloader-ring {
+  animation: preloader-ring 800ms cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+.preloader-tag {
+  animation: preloader-tag 450ms cubic-bezier(0.2, 1.4, 0.4, 1) 120ms both;
+}
+@keyframes preloader-wash {
+  from { scale: 0; }
+}
+@keyframes preloader-pop {
+  from { scale: 0.2; rotate: -40deg; }
+}
+@keyframes preloader-ring {
+  from { scale: 0.3; opacity: 0.9; }
+  to { scale: 2.2; opacity: 0; }
+}
+@keyframes preloader-tag {
+  from { scale: 0.4; opacity: 0; }
+}
+.preloader-hole {
+  animation: preloader-open 850ms cubic-bezier(0.7, 0, 0.3, 1) forwards;
+}
+@keyframes preloader-open {
+  from { scale: 0; rotate: -60deg; }
+  to { scale: 30; rotate: 30deg; }
+}
+@keyframes preloader-fail {
+  to { visibility: hidden; }
 }
 .burst-bit {
   animation: burst-bit 1200ms cubic-bezier(0.15, 0.7, 0.25, 1) both;

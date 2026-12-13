@@ -4,6 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { site as liveSite } from "@/content/site";
 import type { ContentProps } from "@/content/projects";
 import { createMini, type Look, type Mini } from "@/components/draft/mini";
+import { Ticker } from "@/components/draft/Draft";
+import Cta from "@/components/ui/Cta";
+import { getLenis, rem } from "@/utils/lenis";
+
+declare global {
+  interface Window {
+    /** False only while the opening is playing; the script in <head> sets it. */
+    __introDone?: boolean;
+  }
+}
 
 /** The four cards, and what the little one says for each. */
 const CARDS = [
@@ -12,6 +22,22 @@ const CARDS = [
   { name: "Motion", shout: "MOTION!", burst: "#DA1F2C", on: "#FFFFFF", say: "I can make it move for you!", tone: "bg-vermilion text-white", tilt: "rotate-2" },
   { name: "Code", shout: "CODE!", burst: "#0C0C0C", on: "#FFD84D", say: "And I ship the code too.", tone: "bg-[#0C0C0C] text-white", tilt: "rotate-6" },
 ];
+/**
+ * The opening: the little one puts itself together, one material at a time, on a ground that changes with it, while
+ * the note underneath complains about the work involved.
+ */
+const STAGES = [
+  { ground: "#0C0C0C", ink: "#FFFFFF", star: "#1537E0", line: "Downloading curls… 1 of 4,000" },
+  { ground: "#FFD84D", ink: "#0C0C0C", star: "#FFFFFF", line: "Squishing me into shape. Ouch." },
+  { ground: "#1537E0", ink: "#FFFFFF", star: "#DA1F2C", line: "Polishing my ego…" },
+];
+/** The site's star, round the origin. */
+const STAR = Array.from({ length: 24 }, (_, i) => {
+  const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
+  const r = i % 2 ? 62 : 100;
+  return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`;
+}).join(" ");
+
 const HELLO = "Hi, I'm Parv. Pull my head!";
 /** The three ways it can be made (chrome is how it arrives), and what it says on changing. */
 const LOOKS: { id: Look; name: string; say: string }[] = [
@@ -34,9 +60,6 @@ const BITS = Array.from({ length: 14 }, (_, i) => {
   const far = 15 + (i % 3) * 5;
   return { x: `${(Math.cos(a) * far).toFixed(1)}rem`, y: `${(Math.sin(a) * far * 0.8).toFixed(1)}rem`, r: `${(i % 2 ? 1 : -1) * (140 + i * 20)}deg`, shape: ["✳", "■", "▲", "●"][i % 4] };
 });
-import { Ticker } from "@/components/draft/Draft";
-import Cta from "@/components/ui/Cta";
-import { getLenis, rem } from "@/utils/lenis";
 
 /** The home hero: a toy version of me says what I can do, and changes what it is made of when its head is pulled. */
 export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: ContentProps & { look?: Look }) {
@@ -51,6 +74,11 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
   const [typed, setTyped] = useState("");
   const [look, setLook] = useState<Look>(first_);
   const lookRef = useRef<Look>(first_);
+  // The opening plays once a visit; the script in <head> has already decided whether this is that time.
+  const [intro, setIntro] = useState<"on" | "open" | "off">("on");
+  const [stage, setStage] = useState(0);
+  const count = useRef<HTMLSpanElement>(null);
+  const skip = useRef<() => void>(() => {});
   const tagRef = useRef<HTMLDivElement>(null);
   const springRef = useRef<SVGPathElement>(null);
 
@@ -79,13 +107,21 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
   // Types the line out, moving the mouth along with it.
   useEffect(() => {
     let i = 0;
-    miniRef.current?.talk(line.length * 0.045);
-    const timer = window.setInterval(() => {
-      i += 1;
-      setTyped(line.slice(0, i));
-      if (i >= line.length) window.clearInterval(timer);
-    }, 45);
-    return () => window.clearInterval(timer);
+    let timer = 0;
+    const begin = () => {
+      miniRef.current?.talk(line.length * 0.045);
+      timer = window.setInterval(() => {
+        i += 1;
+        setTyped(line.slice(0, i));
+        if (i >= line.length) window.clearInterval(timer);
+      }, 45);
+    };
+    if (window.__introDone === false) window.addEventListener("intro:done", begin, { once: true });
+    else begin();
+    return () => {
+      window.removeEventListener("intro:done", begin);
+      window.clearInterval(timer);
+    };
   }, [line]);
 
   // Left alone, it goes through the cards by itself.
@@ -103,8 +139,59 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
     const stage = stageRef.current;
     const canvas = canvasRef.current;
     if (!stage || !canvas) return;
-    const mini = createMini(canvas, lookRef.current);
-    if (!mini) return;
+    const opening = window.__introDone === false;
+    const mini = createMini(canvas, opening ? "ascii" : lookRef.current);
+
+    const timers: number[] = [];
+    const at_ = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+    let raf = 0;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      try {
+        sessionStorage.setItem("pm-intro", "1");
+      } catch {}
+      window.__introDone = true;
+      window.dispatchEvent(new Event("intro:done"));
+      getLenis()?.start();
+    };
+    const open = () => {
+      cancelAnimationFrame(raf);
+      setIntro("open");
+      finish();
+      at_(900, () => setIntro("off"));
+    };
+    if (!opening) at_(0, () => setIntro("off"));
+    else if (!mini) at_(0, open);
+    else {
+      getLenis()?.stop();
+      // Each turn swaps the material half way round; the ground changes with it.
+      at_(1500, () => mini.become("clay"));
+      at_(2050, () => setStage(1));
+      at_(2900, () => mini.become(lookRef.current));
+      at_(3450, () => setStage(2));
+      at_(4600, () => {
+        mini.poke();
+        open();
+      });
+      const start = performance.now();
+      const tick = (now: number) => {
+        const p = Math.min(1, (now - start) / 4600);
+        if (count.current) count.current.textContent = `${Math.round(p * 100)}%`;
+        if (p < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+      skip.current = () => {
+        if (finished) return;
+        timers.forEach(clearTimeout);
+        mini.become(lookRef.current);
+        open();
+      };
+    }
+    const onSkipKey = () => skip.current();
+    window.addEventListener("keydown", onSkipKey, { once: true });
+    if (!mini) return () => timers.forEach(clearTimeout);
     miniRef.current = mini;
     const at = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
@@ -200,6 +287,9 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
     return () => {
       cancelAnimationFrame(frame);
       mini.destroy();
+      timers.forEach(clearTimeout);
+      cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", onSkipKey);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       miniRef.current = null;
@@ -256,7 +346,54 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
           ))}
         </div>
       )}
-      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
+      <canvas ref={canvasRef} className={`pointer-events-none absolute inset-0 h-full w-full ${intro === "off" ? "" : "z-[71]"}`} aria-hidden />
+
+      {intro !== "off" && (
+        <div aria-hidden onPointerDown={() => skip.current()} className={`preloader fixed inset-0 z-[70] ${intro === "open" ? "pointer-events-none" : ""}`}>
+          {/* the ground, with a star cut out of it at the end; the little one stands in front */}
+          <svg className="absolute inset-0 h-full w-full">
+            <defs>
+              <mask id="pm-hole">
+                <rect width="100%" height="100%" fill="#fff" />
+                <svg x="50%" y="46%" overflow="visible">
+                  <polygon points={STAR} fill="#000" className={intro === "open" ? "preloader-hole" : ""} style={{ scale: "0" }} />
+                </svg>
+              </mask>
+            </defs>
+            {/* each new colour spreads out from behind it over the last */}
+            <g mask="url(#pm-hole)">
+              <rect width="100%" height="100%" fill={STAGES[Math.max(0, stage - 1)].ground} />
+              <circle key={stage} cx="50%" cy="46%" r="100%" fill={STAGES[stage].ground} className={stage ? "preloader-wash" : ""} />
+            </g>
+          </svg>
+          <div className={`transition-[opacity,scale] duration-300 ${intro === "open" ? "scale-110 opacity-0" : ""}`} style={{ color: STAGES[stage].ink }}>
+            {/* keyed by the stage, so each arrives afresh */}
+            <div key={stage}>
+              <div className="preloader-pop absolute left-1/2 top-[46%] h-[82vmin] w-[82vmin] -translate-x-1/2 -translate-y-1/2">
+                <div className="sticker-turn absolute inset-0" style={{ background: STAGES[stage].star, clipPath: BURST }} />
+              </div>
+              {stage > 0 && (
+                <>
+                  {[0, 1].map((n) => (
+                    <span key={n} className="preloader-ring absolute left-1/2 top-[46%] h-[60vmin] w-[60vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border-[6px] border-current" style={{ animationDelay: `${n * 130}ms` }} />
+                  ))}
+                  {BITS.map((b, i) => (
+                    <span key={i} className="burst-bit absolute left-1/2 top-[46%] text-5xl max-md:text-3xl" style={{ "--x": b.x, "--y": b.y, "--r": b.r, color: ["#FFFFFF", "#DA1F2C", "#0C0C0C", "#FFD84D"][(i + stage) % 4] } as React.CSSProperties}>
+                      {b.shape}
+                    </span>
+                  ))}
+                </>
+              )}
+              <p className="preloader-tag absolute bottom-[9%] left-1/2 -translate-x-1/2 -rotate-2 whitespace-nowrap border-2 border-[#0C0C0C] bg-white px-5 py-2.5 text-[1.0625rem] font-bold tracking-tight text-[#0C0C0C] shadow-[5px_5px_0_#0C0C0C] max-md:bottom-[11%] max-md:px-3 max-md:text-[0.875rem]">
+                {STAGES[stage].line}
+              </p>
+            </div>
+            <span ref={count} className="absolute bottom-5 right-6 text-[clamp(2rem,5vw,4rem)] font-bold leading-none tracking-tighter tabular-nums max-md:bottom-3 max-md:right-4">
+              0%
+            </span>
+          </div>
+        </div>
+      )}
 
       <svg aria-hidden className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible">
         <path ref={springRef} fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round" />
