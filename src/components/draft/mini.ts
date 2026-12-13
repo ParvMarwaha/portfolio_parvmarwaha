@@ -86,6 +86,8 @@ float hairAt(vec3 q) {
   float curl = length(vec2(length(c.xy) - 0.042, c.z)) - 0.017;
   curl = max(curl, min(c.x, c.y));
   curl = min(curl, capsule(q, vec3(-0.015, 0.37, 0.47), vec3(-0.05, 0.3, 0.495), 0.02));
+  // Further off than the ringlets can reach, the smooth shape is enough.
+  if (d > 0.12) return min((d - 0.04) * 0.68, curl);
   // Ringlets, in two sizes.
   d += 0.027 * sin(21.0 * q.x + 2.2 * sin(17.0 * q.y)) * sin(21.0 * q.y + 2.2 * sin(19.0 * q.z)) * sin(21.0 * q.z + 1.7);
   d += 0.011 * sin(47.0 * q.x + sin(31.0 * q.z)) * sin(47.0 * q.y + sin(29.0 * q.x)) * sin(47.0 * q.z);
@@ -157,31 +159,35 @@ vec2 map(vec3 world) {
   p = vec3(p.x / fat, (p.y + 1.18) / tall - 1.18, p.z / fat);
   vec2 best = vec2(9.0, 0.0);
 
-  // Fleece: a rounded trunk, shoulders, arms and a stand-up collar.
-  float trunk = ellipsoid(p - vec3(0.0, -0.92, 0.0), vec3(0.6, 0.55, 0.42));
-  trunk = max(trunk, -(p.y + 1.18));
-  vec3 m = vec3(abs(p.x), p.y, p.z);
-  trunk = smin(trunk, ball(m, vec3(0.36, -0.66, 0.0), 0.22), 0.14);
-  trunk = smin(trunk, capsule(p, vec3(0.46, -0.66, 0.02), vec3(0.68, -0.82, 0.14), 0.135), 0.08);
-  trunk = smin(trunk, capsule(p, vec3(0.68, -0.82, 0.14), handUp() + vec3(0.0, -0.08, 0.0), 0.115), 0.05);
-  vec3 free = handFree();
-  vec3 elbow = vec3(-0.72, -0.86 + 0.14 * uWave, 0.1);
-  trunk = smin(trunk, capsule(p, vec3(-0.46, -0.66, 0.02), elbow, 0.135), 0.08);
-  trunk = smin(trunk, capsule(p, elbow, mix(elbow, free, 0.82), 0.115), 0.05);
-  vec2 ring = vec2(length(p.xz) - 0.23, p.y + 0.44);
-  trunk = smin(trunk, length(ring) - 0.06, 0.04);
-  take(best, trunk, FLEECE);
+  // Nothing below the neck (trunk, scarf, hands) reaches above y = 0.05, so high up it is not worked out at all.
+  float skin = p.y - 0.05;
+  if (p.y < 0.35) {
+    // Fleece: a rounded trunk, shoulders, arms and a stand-up collar.
+    float trunk = ellipsoid(p - vec3(0.0, -0.92, 0.0), vec3(0.6, 0.55, 0.42));
+    trunk = max(trunk, -(p.y + 1.18));
+    vec3 m = vec3(abs(p.x), p.y, p.z);
+    trunk = smin(trunk, ball(m, vec3(0.36, -0.66, 0.0), 0.22), 0.14);
+    trunk = smin(trunk, capsule(p, vec3(0.46, -0.66, 0.02), vec3(0.68, -0.82, 0.14), 0.135), 0.08);
+    trunk = smin(trunk, capsule(p, vec3(0.68, -0.82, 0.14), handUp() + vec3(0.0, -0.08, 0.0), 0.115), 0.05);
+    vec3 free = handFree();
+    vec3 elbow = vec3(-0.72, -0.86 + 0.14 * uWave, 0.1);
+    trunk = smin(trunk, capsule(p, vec3(-0.46, -0.66, 0.02), elbow, 0.135), 0.08);
+    trunk = smin(trunk, capsule(p, elbow, mix(elbow, free, 0.82), 0.115), 0.05);
+    vec2 ring = vec2(length(p.xz) - 0.23, p.y + 0.44);
+    trunk = smin(trunk, length(ring) - 0.06, 0.04);
+    take(best, trunk, FLEECE);
 
-  // Scarf: a loop round the neck and two ends down the front.
-  float loop_ = length(vec2(length(p.xz * vec2(1.0, 1.08)) - 0.27, p.y + 0.42 + 0.07 * p.z)) - 0.085;
-  vec3 s = vec3(abs(p.x) - 0.2 - (-0.5 - p.y) * 0.06, p.y + 0.82, p.z - 0.42 + (p.y + 0.82) * (p.y + 0.82) * 0.5);
-  float ends = box(s, vec3(0.095, 0.36, 0.028), 0.028);
-  take(best, smin(loop_, ends, 0.05), SCARF);
+    // Scarf: a loop round the neck and two ends down the front.
+    float loop_ = length(vec2(length(p.xz * vec2(1.0, 1.08)) - 0.27, p.y + 0.42 + 0.07 * p.z)) - 0.085;
+    vec3 s = vec3(abs(p.x) - 0.2 - (-0.5 - p.y) * 0.06, p.y + 0.82, p.z - 0.42 + (p.y + 0.82) * (p.y + 0.82) * 0.5);
+    float ends = box(s, vec3(0.095, 0.36, 0.028), 0.028);
+    take(best, smin(loop_, ends, 0.05), SCARF);
 
-  // Skin: neck, hands, head.
-  float skin = capsule(p, vec3(0.0, -0.45, 0.0), vec3(uBob * 0.8, 0.0) + vec3(0.0, -0.2, 0.0), 0.18);
-  skin = min(skin, ball(p, handUp(), 0.135));
-  skin = min(skin, ball(p, free, 0.14));
+    // Skin: neck, hands, head.
+    skin = capsule(p, vec3(0.0, -0.45, 0.0), vec3(uBob * 0.8, 0.0) + vec3(0.0, -0.2, 0.0), 0.18);
+    skin = min(skin, ball(p, handUp(), 0.135));
+    skin = min(skin, ball(p, free, 0.14));
+  } else take(best, skin, FLEECE);
   vec3 q = headSpace(p);
   float headBound = length(q) - 1.05;
   if (headBound < 0.1) {
@@ -194,13 +200,20 @@ vec2 map(vec3 world) {
     head = smin(head, ellipsoid(hm - vec3(0.52, -0.02, 0.0), vec3(0.075, 0.11, 0.06)), 0.03); // ears
     skin = smin(skin, head, 0.05);
     take(best, hairAt(q), HAIR);
-    if (gNoFrame < 0.5) take(best, framesAt(q), FRAME);
-    if (uShades > 0.01) take(best, shadesAt(q), SHADES);
+    if (gNoFrame < 0.5) {
+      float near_ = box(q - vec3(0.0, 0.0, 0.27), vec3(0.62, 0.2, 0.33), 0.0);
+      take(best, near_ > 0.25 ? near_ : framesAt(q), FRAME);
+    }
+    if (uShades > 0.01) {
+      float near_ = box(q - vec3(0.0, (1.0 - uShades) * 1.3, 0.45), vec3(0.5, 0.2, 0.2), 0.0);
+      take(best, near_ > 0.25 ? near_ : shadesAt(q), SHADES);
+    }
   } else skin = min(skin, headBound);
   take(best, skin, SKIN);
 
   if (uBeret > 0.3) take(best, beretAt(q), BERET);
-  take(best, propAt(p), PROP);
+  float hand = length(p - vec3(0.86, -0.3, 0.3)) - 0.5;
+  take(best, hand > 0.25 ? hand : propAt(p), PROP);
   best.x *= min(tall, fat);
   return best;
 }
@@ -343,13 +356,14 @@ void main() {
   vec2 sc = (gl_FragCoord.xy * uCell - uCentre) / uUnit;
   vec3 ro = vec3(0.0, 0.0, 6.0);
   vec3 rd = normalize(vec3(sc, 0.0) - ro);
-  // Skip every pixel that cannot touch the figure.
-  vec3 oc = ro - vec3(0.0, -0.05, 0.0);
-  float b = dot(oc, rd);
-  float disc = b * b - (dot(oc, oc) - 1.85 * 1.85);
-  if (disc < 0.0) { o = vec4(0.0); return; }
-  float t = -b - sqrt(disc);
-  float far = -b + sqrt(disc);
+  // Skip every pixel that cannot touch the figure: a box round it, however far it has turned.
+  vec3 inv = 1.0 / rd;
+  vec3 t1 = (vec3(-1.35, -1.45, -1.25) - ro) * inv;
+  vec3 t2 = (vec3(1.35, 1.6, 1.25) - ro) * inv;
+  vec3 enter = min(t1, t2), exit_ = max(t1, t2);
+  float t = max(max(enter.x, enter.y), enter.z);
+  float far = min(min(exit_.x, exit_.y), exit_.z);
+  if (t > far) { o = vec4(0.0); return; }
   float pixel = 1.0 / uUnit / 6.0;
   float closest = 9.0, closestT = t;
   bool hit = false;
@@ -434,7 +448,7 @@ void main() {
   vec3 key = normalize(vec3(-0.45, 0.6, 0.8));
   float soft = 1.0;
   float u = 0.09;
-  for (int i = 0; i < 16; i++) {
+  for (int i = 0; i < 16 && dot(n, key) > -0.45; i++) {
     float d = map(p + key * u).x;
     soft = min(soft, 2.6 * d / u);
     u += clamp(d, 0.03, 0.2);
