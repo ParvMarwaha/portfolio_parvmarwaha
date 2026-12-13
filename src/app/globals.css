@@ -67,13 +67,6 @@
     color: #fff;
   }
 
-  /* The site draws its own cursor. The /admin screens (.cms) and their preview keep the normal one. */
-  @media (pointer: fine) {
-    html:not(:has(.cms, .site-preview)) :is(body, a, button, [data-cursor="hover"]) {
-      cursor: none !important;
-    }
-  }
-
   /* Lenis smooth scrolling recommendations */
   html.lenis, html.lenis body {
     height: auto;
@@ -122,6 +115,93 @@
   .scrollbar-none::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* The winner's card: a band of light slides across it as it tilts. */
+.reward {
+  --sheen: 30%;
+  transition: transform 180ms ease-out;
+}
+.reward-sheen {
+  background: linear-gradient(115deg, transparent calc(var(--sheen) - 14%), rgba(255, 255, 255, 0.22) var(--sheen), transparent calc(var(--sheen) + 14%));
+}
+
+/* The comic burst behind the little one: it pops in, keeps turning, and throws bits. */
+.burst-pop {
+  animation: burst-pop 700ms cubic-bezier(0.2, 1.2, 0.3, 1) both;
+}
+.burst-turn {
+  animation: burst-turn 40s linear infinite;
+}
+/* The sticker that rides the cursor. */
+.sticker-turn {
+  animation: burst-turn 14s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sticker-turn { animation: none; }
+}
+/* The comic star behind the loud buttons. */
+.cta-burst {
+  clip-path: polygon(50% 0%, 58% 18%, 75% 7%, 74% 27%, 95% 25%, 82% 42%, 100% 50%, 82% 58%, 95% 75%, 74% 73%, 75% 93%, 58% 82%, 50% 100%, 42% 82%, 25% 93%, 26% 73%, 5% 75%, 18% 58%, 0% 50%, 18% 42%, 5% 25%, 26% 27%, 25% 7%, 42% 18%);
+}
+.chaos-word {
+  animation: chaos-word 1100ms cubic-bezier(0.2, 1.15, 0.4, 1) both;
+}
+@keyframes chaos-word {
+  0% { scale: 0.2; opacity: 0; }
+  30% { scale: 1.06; opacity: 1; }
+  70% { opacity: 1; }
+  100% { scale: 1.15; opacity: 0; visibility: hidden; }
+}
+.burst-bit {
+  animation: burst-bit 1200ms cubic-bezier(0.15, 0.7, 0.25, 1) both;
+}
+@keyframes burst-pop {
+  from { scale: 0.45; rotate: -14deg; }
+}
+@keyframes burst-turn {
+  to { rotate: 360deg; }
+}
+@keyframes burst-bit {
+  0% { translate: 0 0; opacity: 1; }
+  70% { opacity: 1; }
+  100% { translate: var(--x) var(--y); rotate: var(--r); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst-pop, .burst-turn { animation: none; }
+  .burst-bit { display: none; }
+}
+
+.ticker {
+  animation: ticker 48s linear infinite;
+}
+@keyframes ticker {
+  to { translate: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker { animation: none; }
+}
+
+/* As the page scrolls: the sentence lights up word by word, and pictures settle into their boxes. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lit {
+      animation: lit linear both;
+      animation-timeline: view();
+      animation-range: cover calc(6% + var(--i) * 0.8%) cover calc(16% + var(--i) * 0.8%);
+    }
+    .settle {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+@keyframes lit {
+  from { opacity: 0.12; }
+}
+@keyframes settle {
+  from { scale: 1.08; }
 }
 
 @keyframes pin-pulse {

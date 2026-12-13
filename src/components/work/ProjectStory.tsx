@@ -1,3 +1,4 @@
+import Cta from "@/components/ui/Cta";
 import type { Project } from "@/content/projects";
 import { displayTitle } from "@/content/projects";
 import Gallery from "@/components/Gallery";
@@ -35,11 +36,11 @@ export default function ProjectStory({ project }: { project: Project }) {
     <>
       <header className="mx-auto w-full max-w-[62rem] px-4 pt-28 md:px-6 md:pt-36">
         <BackLink />
-        <h1 className="text-[1.25rem] font-medium tracking-tight">{project.title}</h1>
+        <h1 className="text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-[0.95] tracking-[-0.05em]">{project.title}</h1>
         <p className="mt-1 text-[0.9375rem] text-mute">
           {project.kind ? `${project.kind[0].toUpperCase()}${project.kind.slice(1)}` : project.type} · {project.year}
         </p>
-        <div className="mt-8 overflow-hidden rounded-[1rem] bg-paper-2 ring-1 ring-ink/10">
+        <div className="mt-8 overflow-hidden border border-cobalt bg-paper-2 ">
           <RevealImage src={project.image} alt={`${title} cover`} eager />
         </div>
         {withIndex && (
@@ -64,14 +65,9 @@ export default function ProjectStory({ project }: { project: Project }) {
               <H>Overview</H>
               <Text>{project.summary}</Text>
               {project.behance && (
-                <a
-                  href={project.behance}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-6 inline-block text-[0.9375rem] font-medium underline decoration-line underline-offset-4 transition-colors hover:decoration-ink"
-                >
-                  The full project on Behance ↗
-                </a>
+                <div className="mt-8">
+                  <Cta href={project.behance} plain>Full project on Behance</Cta>
+                </div>
               )}
             </div>
             <dl className="grid content-start gap-5">

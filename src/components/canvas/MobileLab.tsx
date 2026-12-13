@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Cta from "@/components/ui/Cta";
 import { experiments, lab } from "@/content/lab";
 import { getLenis, rem } from "@/utils/lenis";
 import LetterHeadline, { useIstClock } from "@/components/hero/LetterHeadline";
@@ -45,17 +46,9 @@ export default function MobileLab() {
         </div>
         <div className="flex flex-col gap-5">
           <p className="text-[0.9375rem] font-medium tracking-tight">{lab.note}</p>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link href="/" className="rounded-full px-5 py-3 text-[0.9375rem] font-medium tracking-normal ring-1 ring-paper/40">
-              ← Home
-            </Link>
-            <button
-              type="button"
-              onClick={() => scrollToId("experiments")}
-              className="rounded-full bg-paper px-5 py-3 text-[0.9375rem] font-semibold tracking-normal text-cobalt"
-            >
-              See the experiments ↓
-            </button>
+          <div className="flex flex-wrap items-center gap-5">
+            <Cta href="/" icon="←" plain dark>Home</Cta>
+            <Cta onClick={() => scrollToId("experiments")} icon="↓" plain dark>See the experiments</Cta>
           </div>
         </div>
       </section>

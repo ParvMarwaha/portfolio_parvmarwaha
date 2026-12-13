@@ -35,7 +35,7 @@ export default function WorkIndex({ projects = liveProjects }: ContentProps) {
   return (
     <>
       <div className="mb-10 flex flex-col gap-6 md:mb-16 md:flex-row md:items-end md:justify-between">
-        <h1 className="text-6xl font-medium leading-[0.9] tracking-tighter md:text-[9rem]">
+        <h1 className="text-[clamp(3.5rem,12vw,12rem)] font-bold leading-[0.85] tracking-[-0.06em]">
           In<em className="font-display italic text-cobalt">dex</em>
         </h1>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by type">
@@ -45,7 +45,7 @@ export default function WorkIndex({ projects = liveProjects }: ContentProps) {
               type="button"
               onClick={() => setFilter(f)}
               aria-pressed={filter === f}
-              className={`rounded-full px-4 py-1.5 text-[0.8125rem] font-medium tracking-normal ring-1 transition-colors ${
+              className={`px-4 py-2 text-[0.8125rem] font-medium ring-1 transition-colors ${
                 filter === f ? "bg-ink text-paper ring-ink" : "text-ink/70 ring-ink/20 hover:text-ink hover:ring-ink/50"
               }`}
             >

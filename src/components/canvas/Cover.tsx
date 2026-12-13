@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Cta from "@/components/ui/Cta";
 import { lab } from "@/content/lab";
 import type { Rect } from "./world";
 import { introStyle } from "./Frame";
@@ -55,21 +55,9 @@ export default function Cover({
             </span>
             <span className="text-[0.9375rem] font-medium tracking-tight">{lab.note}</span>
           </div>
-          <div className="flex items-center gap-2.5" data-nodrag>
-            <Link
-              href="/"
-              className="whitespace-nowrap rounded-full px-6 py-3 text-[0.9375rem] font-medium tracking-normal text-paper ring-1 ring-paper/40 transition-colors hover:bg-paper hover:text-cobalt"
-              data-cursor-label="Home"
-            >
-              {narrow ? "← Home" : "← Back to portfolio"}
-            </Link>
-            <button
-              type="button"
-              onClick={onOverview}
-              className="whitespace-nowrap rounded-full bg-paper px-6 py-3 text-[0.9375rem] font-semibold tracking-normal text-cobalt transition-transform hover:scale-[1.04]"
-            >
-              {narrow ? "Explore" : "See the experiments"}
-            </button>
+          <div className="flex items-center gap-4" data-nodrag>
+            <Cta href="/" icon="←" plain dark>{narrow ? "Home" : "Back to portfolio"}</Cta>
+            <Cta onClick={onOverview} icon="→" dark>{narrow ? "Explore" : "See the experiments"}</Cta>
           </div>
         </div>
       </div>

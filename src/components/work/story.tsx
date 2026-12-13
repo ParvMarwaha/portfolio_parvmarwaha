@@ -15,7 +15,7 @@ export function Band({ id, grey = false, children }: { id: string; grey?: boolea
 }
 
 export function H({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-[1.125rem] font-medium tracking-tight md:text-[1.25rem]">{children}</h2>;
+  return <h2 className="text-[1.5rem] font-semibold tracking-tight text-cobalt md:text-[1.75rem]">{children}</h2>;
 }
 
 export function Sub({ children }: { children: React.ReactNode }) {
@@ -41,7 +41,7 @@ export function Bullets({ items }: { items: string[] }) {
 
 export function Picture({ src, alt, className = "", tone = "bg-paper-2" }: { src: string; alt: string; className?: string; tone?: string }) {
   return (
-    <div className={`overflow-hidden rounded-[0.875rem] ring-1 ring-ink/10 ${tone} ${className}`}>
+    <div className={`overflow-hidden border border-line ${tone} ${className}`}>
       <RevealImage src={src} alt={alt} />
     </div>
   );

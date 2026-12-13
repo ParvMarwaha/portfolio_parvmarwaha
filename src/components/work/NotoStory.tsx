@@ -103,9 +103,9 @@ export default function NotoStory({ project: p }: { project: Project }) {
       <link rel="stylesheet" href={OUTFIT_CSS} precedence="default" />
       <header className="mx-auto w-full max-w-[62rem] px-4 pt-28 md:px-6 md:pt-36">
         <BackLink />
-        <h1 className="text-[1.25rem] font-medium tracking-tight">Noto</h1>
+        <h1 className="text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-[0.95] tracking-[-0.05em]">Noto</h1>
         <p className="mt-1 text-[0.9375rem] text-mute">Tasks and money app · 2026</p>
-        <div className="mt-8 overflow-hidden rounded-[1rem] ring-1 ring-ink/10" style={{ background: INK }}>
+        <div className="mt-8 overflow-hidden border border-cobalt " style={{ background: INK }}>
           <RevealImage src={p.image} alt="Noto on three phones: tasks, money and Ask Noto" eager />
         </div>
         <div className="mt-12 xl:hidden">

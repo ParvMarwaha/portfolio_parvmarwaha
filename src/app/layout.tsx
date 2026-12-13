@@ -5,14 +5,10 @@ import "./globals.css";
 
 import SiteChrome from "@/components/SiteChrome";
 import SmoothScroll from "@/components/SmoothScroll";
-import CustomCursor from "@/components/CustomCursor";
-import Preloader from "@/components/Preloader";
 import TopBar from "@/components/TopBar";
 import Confetti from "@/components/Confetti";
 import { site } from "@/content/site";
 import { THEME_KEY, modeScript, themeCss } from "@/content/themes";
-import PageTransition from "@/components/PageTransition";
-import FaviconAnimator from "@/components/FaviconAnimator";
 import FpsMeter from "@/components/FpsMeter";
 
 // Variable font: the weight axis runs 100 to 900, which the cover headline plays with.
@@ -23,7 +19,7 @@ const grotesk = localFont({
   display: "swap",
 });
 
-// Used for one emphasised word at a time, never for body copy.
+// Used for one emphasised word or a small serif heading, never for body copy.
 const instrument = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
@@ -39,13 +35,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2D3BFF",
+  themeColor: "#F4F1EA",
 };
 
-// Runs before first paint so returning visitors never see the intro curtain flash.
+// Runs before first paint. There is no intro curtain, so pages that wait for one are told it is already over.
 // Every visit opens in Cobalt, however the last one ended: an old saved palette is cleared, never restored.
 // It also sets light or dark (the saved choice, else the device) so a dark visit never flashes white.
-const introScript = `try{if(sessionStorage.getItem('pm-intro')==='1')document.documentElement.dataset.intro='done'}catch(e){}try{localStorage.removeItem('${THEME_KEY}')}catch(e){}${modeScript}`;
+const introScript = `window.__introDone=true;try{localStorage.removeItem('${THEME_KEY}')}catch(e){}${modeScript}`;
 
 export default function RootLayout({
   children,
@@ -65,12 +61,8 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col overflow-x-clip font-sans bg-paper text-ink tracking-tight" suppressHydrationWarning>
         <SiteChrome admin={children}>
           <SmoothScroll>
-            <Preloader />
-            <CustomCursor />
             <FpsMeter />
             <TopBar />
-            <PageTransition />
-            <FaviconAnimator />
             <Confetti />
             {children}
           </SmoothScroll>

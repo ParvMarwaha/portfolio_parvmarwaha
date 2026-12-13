@@ -20,6 +20,9 @@ export interface FrameHandle {
   scatter: (delay: number) => void;
   /** Bring it back to its place. */
   tidy: (delay: number) => void;
+  /** Its offset from its place, for when something else is throwing it about. */
+  pose: () => { x: number; y: number; r: number; held: boolean };
+  put: (x: number, y: number, r: number) => void;
 }
 
 interface Drag {
@@ -89,7 +92,7 @@ export default function Frame({
     const mover = moverRef.current;
     const anchor = anchorRef.current;
     if (!mover || !anchor) return;
-    const at = (p: "x" | "y") => Number(gsap.getProperty(mover, p)) || 0;
+    const at = (p: "x" | "y" | "rotation") => Number(gsap.getProperty(mover, p)) || 0;
     const travel = (x: number, y: number, rotation: number, delay: number) => {
       gsap.killTweensOf(mover);
       gsap.set(anchor, { zIndex: 25 });
@@ -109,6 +112,11 @@ export default function Frame({
       },
       tidy(delay) {
         travel(0, 0, 0, delay);
+      },
+      pose: () => ({ x: at("x"), y: at("y"), r: at("rotation"), held: !!drag.current }),
+      put(x, y, rotation) {
+        gsap.killTweensOf(mover);
+        gsap.set(mover, { x, y, rotation, scale: 1 });
       },
     });
     return () => register(item.id, null);

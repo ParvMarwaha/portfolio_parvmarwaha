@@ -1,110 +1,76 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { projects as liveProjects, displayTitle, projectHref, projectsOpenOnBehance, isOfType, TYPES, type ContentProps, type Project, type ProjectType } from "@/content/projects";
 import RemoteImage from "@/components/ui/RemoteImage";
+import { Handles } from "@/components/draft/Draft";
+import Cta from "@/components/ui/Cta";
 
 type Filter = "All" | ProjectType;
 
+/** Where each box sits on the twelve columns, repeating: uneven on purpose, like a sheet being laid out. */
+const PLACES = [
+  "lg:col-span-7",
+  "lg:col-span-4 lg:col-start-9 lg:mt-40",
+  "lg:col-span-4 lg:col-start-2",
+  "lg:col-span-6 lg:col-start-7 lg:mt-24",
+  "lg:col-span-5 lg:col-start-1",
+  "lg:col-span-5 lg:col-start-8 lg:mt-32",
+];
+
 /**
- * One project as a frame on the canvas: the frame's name above it (like a design file), the cover, and on hover the
- * frame gets selected and a comment card with the summary and a way in appears.
+ * One project as a selected object: its file name above, the cover in a fine rule with handles on the corners,. Pointing at it
+ * moves the cover in very slightly.
  */
-function Frame({ project }: { project: Project }) {
+function Surface({ project, index }: { project: Project; index: number }) {
   const href = projectHref(project);
   const external = projectsOpenOnBehance(project);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
-
-  // Wipe the picture in the first time the frame scrolls into view (on a phone it fades up instead: a clip-path wipe
-  // repaints the whole picture every frame, which stutters while scrolling).
-  useEffect(() => {
-    const el = rootRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          el.dataset.shown = "1";
-          io.disconnect();
-        }
-      },
-      { rootMargin: "0px 0px -10% 0px" }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  const parallax = (e: React.PointerEvent<HTMLElement>) => {
-    const img = imgRef.current;
-    if (!img || e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    img.style.setProperty("--px", String(((e.clientX - r.left) / r.width - 0.5) * 2));
-    img.style.setProperty("--py", String(((e.clientY - r.top) / r.height - 0.5) * 2));
-  };
-  const settle = () => {
-    imgRef.current?.style.setProperty("--px", "0");
-    imgRef.current?.style.setProperty("--py", "0");
-  };
 
   const body = (
     <>
-      <p className="mb-2 flex items-baseline justify-between gap-4 text-[0.875rem] tracking-tight">
-        <span className="truncate font-medium text-ink">
-          {displayTitle(project)}
-          {external && <span className="sr-only"> (opens Behance in a new tab)</span>}
-        </span>
-        <span className="shrink-0 text-mute">
-          {project.type} · {project.year}
-        </span>
+      <p className="mb-3 flex justify-between gap-4 text-[0.875rem]">
+        <span>{project.title.replace(/\s+/g, "_")}_{String(index + 1).padStart(2, "0")}</span>
+        <span className="opacity-80">{project.type} · {project.year}</span>
       </p>
       <div className="relative">
-        <div
-          data-card-image
-          onPointerMove={parallax}
-          onPointerLeave={settle}
-          className="relative aspect-video overflow-hidden bg-paper shadow-[0_1px_2px_rgba(14,15,26,0.08),0_18px_40px_-26px_rgba(14,15,26,0.45)] [clip-path:inset(0_0_100%_0)] [transition:clip-path_1100ms_cubic-bezier(0.2,0.9,0.2,1)] group-data-[shown=1]/card:[clip-path:inset(0)] pointer-coarse:translate-y-6 pointer-coarse:opacity-0 pointer-coarse:[clip-path:none] pointer-coarse:[transition:opacity_700ms_ease-out,translate_700ms_cubic-bezier(0.2,0.9,0.2,1)] pointer-coarse:group-data-[shown=1]/card:translate-y-0 pointer-coarse:group-data-[shown=1]/card:opacity-100"
-        >
-          <RemoteImage
-            ref={imgRef}
-            src={project.image}
-            alt={`${displayTitle(project)} cover`}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 ease-out"
-            style={{ transform: "translate3d(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -6px), 0) scale(1.04)" }}
-          />
+        {/* guides: they run only into the gap round this card (24px), so they never cross a neighbour or any words */}
+        {["-top-px", "-bottom-px"].map((at) => (
+          <span key={at} className={`pointer-events-none absolute -left-6 -right-6 border-t border-dashed border-ink/25 ${at}`} aria-hidden />
+        ))}
+        {["-left-3", "-right-3"].map((at) => (
+          <span key={at} className={`pointer-events-none absolute -bottom-6 -top-6 border-l border-dashed border-ink/25 ${at}`} aria-hidden />
+        ))}
+        <Handles className="border-ink bg-paper transition-transform duration-500 ease-out group-hover:scale-125" />
+        <div data-card-image className="relative aspect-video overflow-hidden border border-ink bg-black">
+          <div className="settle h-full w-full">
+            <RemoteImage
+              src={project.image}
+              alt={`${displayTitle(project)} cover`}
+              loading="lazy"
+              className="h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.7,0,0.2,1)] group-hover:scale-[1.04]"
+            />
+          </div>
         </div>
-
-        {/* hover: the frame is selected */}
-        <span className="pointer-events-none absolute -inset-1.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100" aria-hidden>
-          <span className="absolute inset-0 border-[1.5px] border-cobalt" />
-          {["-left-1 -top-1", "-right-1 -top-1", "-left-1 -bottom-1", "-right-1 -bottom-1"].map((c) => (
-            <span key={c} className={`absolute h-2.5 w-2.5 border-[1.5px] border-cobalt bg-paper ${c}`} />
-          ))}
-        </span>
-
-        {/* hover: a comment pinned to the frame, with what it is and the way in */}
-        <span data-card-note className="pointer-events-none absolute bottom-4 left-4 max-w-[min(22rem,calc(100%-2rem))] translate-y-2 rounded-[0.875rem] rounded-bl-[0.25rem] bg-paper p-3.5 text-ink opacity-0 shadow-[0_18px_40px_-18px_rgba(14,15,26,0.55)] transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-          <span className="block text-[0.875rem] leading-snug">{project.summary}</span>
-          <span className="mt-2.5 flex items-center justify-between gap-4">
-            <span className="label truncate text-mute">{project.tools.join(" · ")}</span>
-            <span className="label shrink-0 text-cobalt">{external ? "Behance ↗" : "Open ↗"}</span>
-          </span>
-        </span>
       </div>
+      <h3 className="mt-4 text-[1.75rem] font-semibold leading-tight tracking-[-0.03em] md:text-[2.25rem]">
+        {displayTitle(project)}
+        {external && <span className="sr-only"> (opens Behance in a new tab)</span>}
+        <span aria-hidden className="ml-2 inline-block transition-transform duration-500 ease-out group-hover:translate-x-1">{external ? "↗" : "→"}</span>
+      </h3>
+      <p data-card-note className="mt-1 max-w-[30rem] text-[0.875rem] leading-relaxed opacity-85">{project.summary}</p>
     </>
   );
 
   return (
-    <div ref={rootRef} data-preview-item={project.slug} className="group/card">
+    <div data-preview-item={project.slug}>
       {external ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="group block" data-cursor-label="Open">
+        <a href={href} target="_blank" rel="noopener noreferrer" className="group block">
           {body}
         </a>
       ) : (
-        // Opens behind the same curtain as every other page change on the site.
-        <Link href={href} className="group block" data-cursor-label="Open">
+        <Link href={href} className="group block">
           {body}
         </Link>
       )}
@@ -126,9 +92,12 @@ export default function WorkGrid({ projects = liveProjects }: ContentProps) {
   }, []);
 
   return (
-    <section id="work" className="scroll-mt-24 px-4 pb-20 md:px-6 md:pb-28" aria-label="Work">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 md:mb-8">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2" role="group" aria-label="Filter by type">
+    <section id="work" className="scroll-mt-16 overflow-hidden border-t border-ink bg-paper-2 px-4 py-20 text-ink md:px-6 md:py-32" aria-label="Work">
+      <div className="relative z-10 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+        <h2 className="text-[clamp(3.5rem,10vw,10rem)] font-bold leading-[0.85] tracking-[-0.06em]">
+          Selected<br />work<sup className="ml-2 text-[0.2em] font-medium tracking-normal">({String(projects.length).padStart(2, "0")})</sup>
+        </h2>
+        <div className="flex flex-wrap gap-px" role="group" aria-label="Filter by type">
           {filters.map((f) => {
             const n = f === "All" ? projects.length : projects.filter((p) => isOfType(p, f)).length;
             const on = filter === f;
@@ -138,36 +107,37 @@ export default function WorkGrid({ projects = liveProjects }: ContentProps) {
                 type="button"
                 onClick={() => setFilter(f)}
                 aria-pressed={on}
-                className={`relative pb-1 text-[0.9375rem] font-medium tracking-tight transition-colors ${on ? "text-ink" : "text-mute hover:text-ink"}`}
+                className={`border border-ink px-4 py-2 text-[0.8125rem] font-medium transition-colors ${on ? "bg-ink text-paper" : "hover:bg-ink/10"}`}
               >
-                {f === "All" ? "All work" : f}
-                <sup className="ml-0.5 text-[0.625rem] text-mute">{n}</sup>
-                <span className={`absolute inset-x-0 -bottom-px h-[2px] bg-cobalt transition-transform duration-300 ${on ? "scale-x-100" : "scale-x-0"}`} />
+                {f}
+                <sup className="ml-1 text-[0.625rem]">{n}</sup>
               </button>
             );
           })}
         </div>
-        <Link href="/work" className="text-[0.875rem] font-medium tracking-tight text-mute transition-colors hover:text-ink">
-          View as a list ↗
-        </Link>
       </div>
 
-      <motion.ul layout className="grid items-start gap-x-6 gap-y-12 md:grid-cols-2 md:gap-x-8 md:gap-y-16">
+      <motion.ul layout className="mt-20 grid gap-y-20 lg:grid-cols-12 lg:items-start lg:gap-x-6 lg:gap-y-28">
         <AnimatePresence mode="popLayout">
-          {rows.map((p) => (
+          {rows.map((p, index) => (
             <motion.li
               key={p.slug}
               layout
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.45, ease: [0.2, 0.9, 0.2, 1] }}
+              transition={{ duration: 0.6, ease: [0.2, 0.9, 0.2, 1] }}
+              className={PLACES[index % PLACES.length]}
             >
-              <Frame project={p} />
+              <Surface project={p} index={projects.indexOf(p)} />
             </motion.li>
           ))}
         </AnimatePresence>
       </motion.ul>
+
+      <div className="relative z-10 mt-24">
+        <Cta href="/work" plain>View as a list</Cta>
+      </div>
     </section>
   );
 }

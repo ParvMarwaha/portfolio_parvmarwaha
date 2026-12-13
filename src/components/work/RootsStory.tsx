@@ -132,9 +132,9 @@ export default function RootsStory({ project }: { project: Project }) {
     <>
       <header className="mx-auto w-full max-w-[62rem] px-4 pt-28 md:px-6 md:pt-36">
         <BackLink />
-        <h1 className="text-[1.25rem] font-medium tracking-tight">Roots Foundation</h1>
+        <h1 className="text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-[0.95] tracking-[-0.05em]">Roots Foundation</h1>
         <p className="mt-1 text-[0.9375rem] text-mute">Brand identity and website · 2026</p>
-        <div className="mt-8 overflow-hidden rounded-[1rem] bg-paper-2 ring-1 ring-ink/10">
+        <div className="mt-8 overflow-hidden border border-cobalt bg-paper-2 ">
           <RevealImage src={`${R}/cover.webp`} alt="The Roots Foundation website on a laptop" eager />
         </div>
         <div className="mt-12 xl:hidden">

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Cta from "@/components/ui/Cta";
 import { site } from "@/content/site";
 import { introStyle } from "./Frame";
 
@@ -52,19 +52,9 @@ export default function CommentPin({
           <span className="text-[0.75rem] text-mute">just now</span>
         </div>
         <p className="mt-3 text-[0.9375rem] leading-snug tracking-tight">{site.hireComment}</p>
-        <div className="mt-4 flex items-center gap-2">
-          <Link
-            href="/contact"
-            className="rounded-full bg-vermilion px-4 py-2 text-[0.8125rem] font-semibold tracking-normal text-white transition-transform hover:scale-[1.04]"
-          >
-            Hire me ↗
-          </Link>
-          <a
-            href={`mailto:${site.email}`}
-            className="rounded-full px-3 py-2 text-[0.8125rem] font-medium tracking-normal text-ink/70 ring-1 ring-ink/15 transition-colors hover:text-ink"
-          >
-            Email
-          </a>
+        <div className="mt-5 flex items-center gap-4 pb-1">
+          <Cta href="/contact">Hire me</Cta>
+          <Cta href={`mailto:${site.email}`} plain>Email</Cta>
         </div>
       </div>
       </div>

@@ -13,6 +13,7 @@ import Frame, { type FrameHandle } from "./Frame";
 import PlayFrame from "./PlayFrame";
 import { EXPERIMENT_VIEWS } from "./experiments";
 import Sticky from "./Sticky";
+import { useChaos, ChaosButton } from "./Chaos";
 import CommentPin from "./CommentPin";
 
 const ARRANGE_BTN =
@@ -315,6 +316,16 @@ export default function Canvas() {
     [grab, flyTo, fitRect]
   );
 
+  const chaos = useChaos({
+    apis: frameApis,
+    bounds: () => worldRefValue.current.bounds,
+    onStart: () => {
+      grab();
+      flyTo(fitRect(boundsRef.current, 0.85), 0.9);
+    },
+    onFix: () => wave("tidy"),
+  });
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || navigating.current) return;
@@ -582,6 +593,8 @@ export default function Canvas() {
           </div>
         </div>
       </div>
+
+      <ChaosButton stage={chaos.stage} burst={chaos.burst} onPress={chaos.press} />
 
       {/* Same links for keyboards, screen readers and search engines */}
       <nav className="sr-only" aria-label="Experiments">

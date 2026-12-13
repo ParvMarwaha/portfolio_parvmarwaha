@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Cta from "@/components/ui/Cta";
 
 export default function NotFound() {
   return (
@@ -7,9 +7,7 @@ export default function NotFound() {
       <h1 className="text-6xl font-medium leading-[0.9] tracking-tighter md:text-9xl">
         Nothing <em className="font-display italic text-cobalt">here</em>
       </h1>
-      <Link href="/" className="label border-b border-ink pb-1" data-cursor="hover">
-        Back to the board →
-      </Link>
+      <Cta href="/" icon="←">Back to the board</Cta>
     </main>
   );
 }

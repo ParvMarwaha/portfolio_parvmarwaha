@@ -23,7 +23,7 @@ export default function ModeToggle() {
       onClick={toggle}
       aria-label="Switch between light and dark mode"
       data-cursor-label="Light / dark"
-      className="group hidden h-9 w-9 place-items-center rounded-full bg-paper text-ink ring-1 ring-ink/10 transition-shadow md:bg-paper/85 md:backdrop-blur-md hover:ring-ink/40 sm:grid"
+      className="group grid h-8 w-8 place-items-center text-mute transition-colors hover:text-ink"
     >
       {/* Moon by day (press for night), sun by night */}
       <svg viewBox="0 0 20 20" aria-hidden className="h-[1.0625rem] w-[1.0625rem] transition-transform duration-500 group-hover:-rotate-12 day-only">
