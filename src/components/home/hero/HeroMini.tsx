@@ -308,7 +308,7 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
     else el.scrollIntoView({ behavior: "smooth" });
   };
 
-  const huge = "text-[clamp(4.25rem,14vw,15rem)] font-bold leading-[0.8] tracking-[-0.06em]";
+  const huge = "text-[clamp(4.25rem,min(14vw,24.5svh),15rem)] font-bold leading-[0.8] tracking-[-0.06em]";
   const band = [site.coverLine, "✳︎", "India © 2026", "✳︎", site.availability, "✳︎"];
 
   return (
@@ -427,18 +427,18 @@ export default function HeroMini({ site = liveSite, look: first_ = "chrome" }: C
       </button>
 
       <h1 className="pointer-events-none" aria-label={site.name}>
-        <span className={`absolute right-3 top-20 md:right-5 md:top-28 ${huge} max-md:left-5 max-md:right-auto max-md:top-[4.75rem] max-md:text-[12.6vw]`} aria-hidden>
+        <span className={`absolute left-3 top-20 md:left-5 md:top-40 ${huge} max-md:left-5 max-md:top-[4.75rem] max-md:text-[12.6vw]`} aria-hidden>
           <span className="relative">
             {first}
-            <span className="absolute -left-[0.2em] top-[0.3em] h-[0.13em] w-[0.13em] bg-vermilion" />
+            <span className="absolute -right-[0.2em] top-[0.3em] h-[0.13em] w-[0.13em] bg-vermilion" />
           </span>
         </span>
-        <span className={`absolute bottom-20 left-3 md:bottom-6 md:left-5 ${huge} max-md:bottom-auto max-md:left-auto max-md:right-4 max-md:top-[4.75rem] max-md:text-[12.6vw]`} aria-hidden>
+        <span className={`absolute bottom-20 right-3 md:bottom-6 md:right-5 ${huge} max-md:bottom-auto max-md:right-4 max-md:top-[4.75rem] max-md:text-[12.6vw]`} aria-hidden>
           {rest.join(" ")}
         </span>
       </h1>
 
-      <div className="absolute bottom-6 right-4 flex flex-col items-end gap-3 md:right-6">
+      <div className="absolute bottom-6 left-4 flex flex-col items-start gap-3 md:left-6 max-md:left-auto max-md:right-4 max-md:items-end">
         <p className="sr-only">{site.coverLine}</p>
         <p className="flex items-center gap-2 text-[0.8125rem]">
           <span className="h-2 w-2 bg-vermilion" />

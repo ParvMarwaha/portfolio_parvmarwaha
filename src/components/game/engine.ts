@@ -19,6 +19,8 @@ export interface GameState {
   mult: number;
   /** Slugs of the project bricks broken so far. */
   found: string[];
+  /** How much of this level is cleared, 0 to 1. */
+  progress: number;
 }
 
 /** Brick, capsule and paddle colours. The page sets these from the site theme (see BreakGame). */
@@ -27,11 +29,12 @@ export interface Palette {
   b: string;
   c: string;
   d: string;
-  ink: string;
+  /** The page behind the board. */
+  paper: string;
   /** Canvas text, set to the site's own font by the page. */
   font: string;
 }
-const palette: Palette = { a: "#2D3BFF", b: "#FF4D1F", c: "#FFD84D", d: "#EEE9DD", ink: "#0E0F1A", font: "ui-sans-serif, system-ui, sans-serif" };
+const palette: Palette = { a: "#2D3BFF", b: "#FF4D1F", c: "#FFD84D", d: "#0E0F1A", paper: "#F4F1EA", font: "ui-sans-serif, system-ui, sans-serif" };
 export const setPalette = (p: Partial<Palette>) => Object.assign(palette, p);
 type ColorKey = "a" | "b" | "c" | "d";
 
@@ -155,6 +158,8 @@ const POWER_WEIGHT: [Power, number][] = [
   ["life", 0.7],
 ];
 const FIRE = "#FF8A2B";
+// Dark marks on coloured things: the same in light and dark mode. Text on the deep blue is white.
+const MARK = "#0C0C0C";
 const MAX_LIVES = 5;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -183,6 +188,8 @@ export class Game {
   private state: GameState;
   private speedScale: number;
   private shake = 0;
+  /** When the current wall was put up, for its drop into place. */
+  private built = 0;
   private flashScreen = 0;
   private clearTimer = 0;
   private time = 0;
@@ -207,7 +214,7 @@ export class Game {
     this.paddle.w = this.baseW;
     this.paddle.y = opts.h - 46;
     this.paddle.x = this.paddle.target = opts.w / 2;
-    this.state = { score: 0, best: opts.best, lives: 3, level: 1, levels: LEVELS.length, levelName: LEVELS[0].name, status: "ready", combo: 0, mult: 1, found: [] };
+    this.state = { score: 0, best: opts.best, lives: 3, level: 1, levels: LEVELS.length, levelName: LEVELS[0].name, status: "ready", combo: 0, mult: 1, found: [], progress: 0 };
     this.buildLevel();
     this.resetBall();
     this.emit();
@@ -267,6 +274,7 @@ export class Game {
     // Tall levels squeeze their rows so the wall never reaches down to the paddle on a wide, short board.
     const bh = Math.min(26, bw * 0.5, (this.h * 0.5 - gap * (rows.length - 1)) / rows.length);
     this.bricks = [];
+    this.built = this.time;
     rows.forEach((row, r) => {
       const amp = level.drift?.[r] ?? 0;
       [...row].forEach((ch, c) => {
@@ -298,7 +306,8 @@ export class Game {
   }
 
   private emit() {
-    this.onState({ ...this.state, found: [...this.state.found] });
+    const left = this.bricks.filter((b) => b.hp > 0).length;
+    this.onState({ ...this.state, found: [...this.state.found], progress: this.bricks.length ? 1 - left / this.bricks.length : 0 });
   }
 
   private pan(x: number) {
@@ -482,7 +491,7 @@ export class Game {
     if (b.hp > 0) {
       this.onSound("tough", this.pan(cx), 0);
       this.shake = Math.max(this.shake, 1.5);
-      this.sparks(cx, b.y + b.h / 2, palette.ink, 5);
+      this.sparks(cx, b.y + b.h / 2, palette.d, 5);
       return;
     }
     this.state.combo += 1;
@@ -633,19 +642,6 @@ export class Game {
     ctx.clearRect(0, 0, w, h);
     if (this.shake > 0.05) ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
 
-    // dot grid that gives a little where the ball is
-    ctx.fillStyle = palette.d;
-    const lead = this.balls.find((b) => !b.stuck) ?? this.balls[0];
-    for (let x = 12; x < w; x += 24) {
-      for (let y = 12; y < h; y += 24) {
-        const near = lead ? Math.max(0, 1 - Math.hypot(x - lead.x, y - lead.y) / 90) : 0;
-        ctx.globalAlpha = 0.07 + near * 0.3;
-        const s = 1.5 + near * 2;
-        ctx.fillRect(x - s / 2, y - s / 2, s, s);
-      }
-    }
-    ctx.globalAlpha = 1;
-
     // A big streak counter, fading in once the combo gets going.
     if (this.state.mult >= 2 && this.state.status === "playing") {
       ctx.globalAlpha = 0.1 + this.state.mult * 0.03;
@@ -657,28 +653,35 @@ export class Game {
       ctx.globalAlpha = 1;
     }
 
-    for (const b of this.bricks) {
+    for (let n = 0; n < this.bricks.length; n++) {
+      const b = this.bricks[n];
       if (b.hp <= 0) continue;
       const col = palette[b.color];
       const tough = b.max === 2 && b.hp === 2;
+      const radius = 1;
+      const t = clamp((this.time - this.built - n * 0.008) * 2.6, 0, 1);
+      const drop = (1 - t) * (1 - t) * -70;
+      ctx.save();
+      ctx.translate(0, drop);
+      ctx.globalAlpha = t;
       ctx.fillStyle = col;
-      ctx.globalAlpha = tough ? 0.78 : 1;
-      rr(ctx, b.x, b.y, b.w, b.h, 4);
+      rr(ctx, b.x, b.y, b.w, b.h, radius);
       ctx.fill();
-      ctx.globalAlpha = 1;
+      ctx.strokeStyle = palette.d;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
       if (tough) {
-        ctx.globalAlpha = 0.55;
-        ctx.strokeStyle = palette.ink;
-        ctx.lineWidth = 2;
-        rr(ctx, b.x + 3, b.y + 3, b.w - 6, b.h - 6, 2);
+        // Two hits: a second line inside, in the paper's colour.
+        ctx.strokeStyle = palette.paper;
+        ctx.lineWidth = 1.5;
+        rr(ctx, b.x + 4, b.y + 4, b.w - 8, b.h - 8, 0);
         ctx.stroke();
-        ctx.globalAlpha = 1;
       }
       if (b.kind === "boom") {
         // A little bomb: ink disc with a lit fuse.
         const cx = b.x + b.w / 2;
         const cy = b.y + b.h / 2;
-        ctx.fillStyle = palette.ink;
+        ctx.fillStyle = MARK;
         ctx.beginPath();
         ctx.arc(cx, cy + 1, Math.min(b.h * 0.3, 7), 0, Math.PI * 2);
         ctx.fill();
@@ -690,13 +693,13 @@ export class Game {
         // A moving glint says "something is inside".
         const t = (this.time * 0.7 + b.x0 * 0.01) % 1.6;
         ctx.save();
-        rr(ctx, b.x, b.y, b.w, b.h, 4);
+        rr(ctx, b.x, b.y, b.w, b.h, radius);
         ctx.clip();
         ctx.fillStyle = "rgba(255,255,255,0.65)";
         ctx.transform(1, 0, -0.5, 1, 0, 0);
         ctx.fillRect(b.x + (t - 0.3) * b.w * 1.4 + b.h * 0.25, b.y, b.w * 0.18, b.h);
         ctx.restore();
-        ctx.fillStyle = palette.ink;
+        ctx.fillStyle = MARK;
         ctx.font = `700 ${Math.min(13, b.h * 0.6)}px ${palette.font}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -704,9 +707,10 @@ export class Game {
       }
       if (b.flash > 0) {
         ctx.fillStyle = `rgba(255,255,255,${b.flash * 0.7})`;
-        rr(ctx, b.x, b.y, b.w, b.h, 4);
+        rr(ctx, b.x, b.y, b.w, b.h, radius);
         ctx.fill();
       }
+      ctx.restore();
     }
 
     for (const r of this.rings) {
@@ -737,7 +741,7 @@ export class Game {
       ctx.fillStyle = col;
       rr(ctx, c.x - 18, c.y - 10, 36, 20, 10);
       ctx.fill();
-      ctx.fillStyle = c.kind === "multi" || c.kind === "slow" || c.kind === "life" ? "#fff" : palette.ink;
+      ctx.fillStyle = c.kind === "multi" || c.kind === "slow" || c.kind === "life" ? "#fff" : c.kind === "laser" ? palette.paper : MARK;
       ctx.font = `700 11px ${palette.font}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -760,9 +764,9 @@ export class Game {
       ctx.arc(ball.x, ball.y, 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.fillStyle = fire ? FIRE : "#FFFFFF";
+      ctx.fillStyle = fire ? FIRE : palette.d;
       ctx.beginPath();
-      ctx.arc(ball.x, ball.y, 7, 0, Math.PI * 2);
+      ctx.arc(ball.x, ball.y, 7.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -786,7 +790,7 @@ export class Game {
     const pw = p.w * (1 + sq);
     const ph = p.h * (1 - sq);
     ctx.fillStyle = palette.d;
-    rr(ctx, p.x - pw / 2, p.y - ph / 2, pw, ph, ph / 2);
+    rr(ctx, p.x - pw / 2, p.y - ph / 2, pw, ph, 2);
     ctx.fill();
     ctx.fillStyle = this.fx.laser > 0 ? palette.c : this.fx.wide > 0 ? palette.c : palette.b;
     ctx.beginPath();
@@ -813,13 +817,14 @@ export class Game {
     for (const k of ["wide", "slow", "fire", "laser"] as const) {
       if (this.fx[k] <= 0) continue;
       const x = 16 + i * 84;
-      ctx.fillStyle = "rgba(255,255,255,0.1)";
+      ctx.strokeStyle = palette.d;
+      ctx.lineWidth = 1;
       rr(ctx, x, 16, 76, 24, 12);
-      ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = this.capsuleColor(k);
       rr(ctx, x, 16, Math.max(24, 76 * (this.fx[k] / POWER_TIME[k])), 24, 12);
       ctx.fill();
-      ctx.fillStyle = k === "slow" ? "#fff" : palette.ink;
+      ctx.fillStyle = k === "slow" ? "#fff" : k === "laser" ? palette.paper : MARK;
       ctx.font = `700 11px ${palette.font}`;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
@@ -828,7 +833,7 @@ export class Game {
     }
 
     if (this.flashScreen > 0) {
-      ctx.fillStyle = `rgba(255,255,255,${this.flashScreen * 0.25})`;
+      ctx.fillStyle = `rgba(255,216,77,${this.flashScreen * 0.3})`;
       ctx.fillRect(0, 0, w, h);
     }
     ctx.restore();

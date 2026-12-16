@@ -324,3 +324,76 @@ html[data-fx="xray"] h2 {
 .cms .hero-sky {
   background: radial-gradient(120% 140% at 100% 0%, #a9d4ff 0%, #d9ecff 35%, #ffffff 75%);
 }
+
+/* The Lab coming to life: boxes fly out from the middle, wires draw themselves and then carry a current. */
+.lab-fly {
+  animation: lab-fly 0.9s cubic-bezier(0.18, 1.25, 0.35, 1) both;
+}
+@keyframes lab-fly {
+  from {
+    translate: var(--dx) var(--dy);
+    scale: 0;
+    rotate: -40deg;
+    opacity: 0;
+  }
+}
+.lab-draw {
+  animation: lab-draw 0.8s 0.55s ease-in-out both;
+}
+@keyframes lab-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.lab-current {
+  animation:
+    lab-current 2.2s linear infinite,
+    lab-appear 0.3s 1.3s both;
+}
+@keyframes lab-current {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes lab-appear {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-fly,
+  .lab-draw,
+  .lab-current {
+    animation: none;
+  }
+}
+
+/* The dashed wires between the experiment cards keep moving. */
+.lab-march {
+  animation: lab-march 1.2s linear infinite;
+}
+@keyframes lab-march {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-march {
+    animation: none;
+  }
+}
+
+/* The game: a number that hops when it changes */
+.game-bump {
+  animation: game-bump 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes game-bump {
+  from {
+    scale: 1.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-bump {
+    animation: none;
+  }
+}

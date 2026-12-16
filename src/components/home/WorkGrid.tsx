@@ -1,88 +1,66 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
 import { projects as liveProjects, displayTitle, projectHref, projectsOpenOnBehance, isOfType, TYPES, type ContentProps, type Project, type ProjectType } from "@/content/projects";
 import RemoteImage from "@/components/ui/RemoteImage";
-import { Handles } from "@/components/draft/Draft";
 import Cta from "@/components/ui/Cta";
 
 type Filter = "All" | ProjectType;
 
-/** Where each box sits on the twelve columns, repeating: uneven on purpose, like a sheet being laid out. */
-const PLACES = [
-  "lg:col-span-7",
-  "lg:col-span-4 lg:col-start-9 lg:mt-40",
-  "lg:col-span-4 lg:col-start-2",
-  "lg:col-span-6 lg:col-start-7 lg:mt-24",
-  "lg:col-span-5 lg:col-start-1",
-  "lg:col-span-5 lg:col-start-8 lg:mt-32",
-];
+/** The sideways reel is for a mouse on a wide screen; everyone else gets the same posters one under another. */
+const REEL = "(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
-/**
- * One project as a selected object: its file name above, the cover in a fine rule with handles on the corners,. Pointing at it
- * moves the cover in very slightly.
- */
-function Surface({ project, index }: { project: Project; index: number }) {
+/** One project: the cover as it is, large, with its name under it. */
+function Poster({ project }: { project: Project }) {
   const href = projectHref(project);
   const external = projectsOpenOnBehance(project);
-
   const body = (
     <>
-      <p className="mb-3 flex justify-between gap-4 text-[0.875rem]">
-        <span>{project.title.replace(/\s+/g, "_")}_{String(index + 1).padStart(2, "0")}</span>
-        <span className="opacity-80">{project.type} · {project.year}</span>
-      </p>
-      <div className="relative">
-        {/* guides: they run only into the gap round this card (24px), so they never cross a neighbour or any words */}
-        {["-top-px", "-bottom-px"].map((at) => (
-          <span key={at} className={`pointer-events-none absolute -left-6 -right-6 border-t border-dashed border-ink/25 ${at}`} aria-hidden />
-        ))}
-        {["-left-3", "-right-3"].map((at) => (
-          <span key={at} className={`pointer-events-none absolute -bottom-6 -top-6 border-l border-dashed border-ink/25 ${at}`} aria-hidden />
-        ))}
-        <Handles className="border-ink bg-paper transition-transform duration-500 ease-out group-hover:scale-125" />
-        <div data-card-image className="relative aspect-video overflow-hidden border border-ink bg-black">
-          <div className="settle h-full w-full">
-            <RemoteImage
-              src={project.image}
-              alt={`${displayTitle(project)} cover`}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.7,0,0.2,1)] group-hover:scale-[1.04]"
-            />
-          </div>
-        </div>
+      <div data-card-image className="relative aspect-video overflow-hidden bg-[#0C0C0C]">
+        <RemoteImage src={project.image} alt={`${displayTitle(project)} cover`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
       </div>
-      <h3 className="mt-4 text-[1.75rem] font-semibold leading-tight tracking-[-0.03em] md:text-[2.25rem]">
-        {displayTitle(project)}
-        {external && <span className="sr-only"> (opens Behance in a new tab)</span>}
-        <span aria-hidden className="ml-2 inline-block transition-transform duration-500 ease-out group-hover:translate-x-1">{external ? "↗" : "→"}</span>
-      </h3>
-      <p data-card-note className="mt-1 max-w-[30rem] text-[0.875rem] leading-relaxed opacity-85">{project.summary}</p>
+      <div className="mt-4 flex items-baseline justify-between gap-6">
+        <h3 className="text-[1.25rem] font-semibold leading-tight tracking-[-0.02em] md:text-[1.5rem]">
+          {displayTitle(project)}
+          {external && <span className="sr-only"> (opens Behance in a new tab)</span>}
+          <span aria-hidden className="ml-2 inline-block text-mute transition-transform duration-500 ease-out group-hover:translate-x-1">
+            {external ? "↗" : "→"}
+          </span>
+        </h3>
+        <p className="shrink-0 text-[0.8125rem] text-mute">
+          {project.type} · {project.year}
+        </p>
+      </div>
+      <p data-card-note className="mt-1 line-clamp-2 max-w-[34rem] text-[0.875rem] leading-snug text-mute">
+        {project.summary}
+      </p>
     </>
   );
-
-  return (
-    <div data-preview-item={project.slug}>
-      {external ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="group block">
-          {body}
-        </a>
-      ) : (
-        <Link href={href} className="group block">
-          {body}
-        </Link>
-      )}
-    </div>
+  return external ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="group block">
+      {body}
+    </a>
+  ) : (
+    <Link href={href} className="group block">
+      {body}
+    </Link>
   );
 }
 
-/** All the work as frames on the canvas, with page-tab style filters. The words in the intro can pick a filter too. */
+/**
+ * All the work, as a reel of posters: scrolling down the page moves them sideways. The words in the intro can pick a
+ * filter too.
+ */
 export default function WorkGrid({ projects = liveProjects }: ContentProps) {
   // Only the kinds there is work for (no empty filter).
   const filters: Filter[] = ["All", ...TYPES.filter((t) => projects.some((p) => isOfType(p, t)))];
   const [filter, setFilter] = useState<Filter>("All");
+  const [reel, setReel] = useState(false);
+  const [travel, setTravel] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLUListElement>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
   const rows = projects.filter((p) => filter === "All" || isOfType(p, filter));
 
   useEffect(() => {
@@ -91,52 +69,95 @@ export default function WorkGrid({ projects = liveProjects }: ContentProps) {
     return () => window.removeEventListener("pm:filter", onFilter);
   }, []);
 
+  useEffect(() => {
+    const mq = window.matchMedia(REEL);
+    const set = () => setReel(mq.matches);
+    set();
+    mq.addEventListener("change", set);
+    return () => mq.removeEventListener("change", set);
+  }, []);
+
+  // How far the reel has to run, and where it is for this scroll position.
+  const place = useCallback(() => {
+    const section = sectionRef.current;
+    const track = trackRef.current;
+    if (!section || !track) return;
+    if (!reel) {
+      track.style.translate = "";
+      return;
+    }
+    const run = Math.max(0, track.scrollWidth - track.clientWidth);
+    const p = run ? Math.min(1, Math.max(0, -section.getBoundingClientRect().top / run)) : 0;
+    track.style.translate = `${-p * run}px 0`;
+    if (barRef.current) barRef.current.style.scale = `${p} 1`;
+    setTravel(run);
+  }, [reel]);
+
+  useEffect(() => {
+    place();
+    window.addEventListener("scroll", place, { passive: true });
+    const ro = new ResizeObserver(place);
+    if (trackRef.current) ro.observe(trackRef.current);
+    return () => {
+      window.removeEventListener("scroll", place);
+      ro.disconnect();
+    };
+  }, [place, filter, rows.length]);
+
+  // A poster reached with the keyboard is brought into view by scrolling the page to it.
+  const reveal = (e: React.FocusEvent<HTMLLIElement>) => {
+    const section = sectionRef.current;
+    if (!reel || !section || !e.currentTarget.querySelector(":focus-visible")) return;
+    const top = section.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + Math.min(travel, Math.max(0, e.currentTarget.offsetLeft - 32)) });
+  };
+
   return (
-    <section id="work" className="scroll-mt-16 overflow-hidden border-t border-ink bg-paper-2 px-4 py-20 text-ink md:px-6 md:py-32" aria-label="Work">
-      <div className="relative z-10 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-        <h2 className="text-[clamp(3.5rem,10vw,10rem)] font-bold leading-[0.85] tracking-[-0.06em]">
-          Selected<br />work<sup className="ml-2 text-[0.2em] font-medium tracking-normal">({String(projects.length).padStart(2, "0")})</sup>
-        </h2>
-        <div className="flex flex-wrap gap-px" role="group" aria-label="Filter by type">
-          {filters.map((f) => {
-            const n = f === "All" ? projects.length : projects.filter((p) => isOfType(p, f)).length;
-            const on = filter === f;
-            return (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFilter(f)}
-                aria-pressed={on}
-                className={`border border-ink px-4 py-2 text-[0.8125rem] font-medium transition-colors ${on ? "bg-ink text-paper" : "hover:bg-ink/10"}`}
-              >
-                {f}
-                <sup className="ml-1 text-[0.625rem]">{n}</sup>
-              </button>
-            );
-          })}
+    <section ref={sectionRef} id="work" className="scroll-mt-16 bg-paper-2" style={reel ? { height: `calc(100svh + ${travel}px)` } : undefined} aria-label="Work">
+      <div className={reel ? "sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden pt-16" : "py-16"}>
+        <div className="flex flex-wrap items-end justify-between gap-4 px-4 md:px-6">
+          <h2 className="text-[clamp(2rem,3.6vw,3.25rem)] font-semibold leading-none tracking-[-0.035em]">Selected work</h2>
+          <div className="flex flex-wrap gap-x-6 gap-y-2" role="group" aria-label="Filter by type">
+            {filters.map((f) => {
+              const n = f === "All" ? projects.length : projects.filter((p) => isOfType(p, f)).length;
+              const on = filter === f;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => {
+                    setFilter(f);
+                    // Start the new set from its first poster.
+                    const el = sectionRef.current;
+                    if (reel && el && el.getBoundingClientRect().top < 0) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY });
+                  }}
+                  aria-pressed={on}
+                  className={`text-[0.875rem] transition-colors hover:text-ink ${on ? "font-medium text-ink underline decoration-vermilion decoration-2 underline-offset-8" : "text-mute"}`}
+                >
+                  {f}
+                  <sup className="ml-0.5 text-[0.625rem]">{n}</sup>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
 
-      <motion.ul layout className="mt-20 grid gap-y-20 lg:grid-cols-12 lg:items-start lg:gap-x-6 lg:gap-y-28">
-        <AnimatePresence mode="popLayout">
-          {rows.map((p, index) => (
-            <motion.li
-              key={p.slug}
-              layout
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97 }}
-              transition={{ duration: 0.6, ease: [0.2, 0.9, 0.2, 1] }}
-              className={PLACES[index % PLACES.length]}
-            >
-              <Surface project={p} index={projects.indexOf(p)} />
-            </motion.li>
+        <ul ref={trackRef} className={reel ? "mt-10 flex items-start gap-8 px-6 pb-2" : "mt-10 flex flex-col gap-12 px-4 md:px-6"}>
+          {rows.map((p) => (
+            <li key={p.slug} data-preview-item={p.slug} onFocus={reveal} className={reel ? "shrink-0" : "mx-auto w-full max-w-[46rem]"} style={reel ? { width: "min(56vw, max(26rem, calc((100svh - 22rem) * 1.78)))" } : undefined}>
+              <Poster project={p} />
+            </li>
           ))}
-        </AnimatePresence>
-      </motion.ul>
+          <li className={reel ? "flex shrink-0 items-center self-stretch px-8" : "mx-auto"}>
+            <Cta href="/work">View as a list</Cta>
+          </li>
+        </ul>
 
-      <div className="relative z-10 mt-24">
-        <Cta href="/work" plain>View as a list</Cta>
+        {reel && (
+          <div aria-hidden className="mx-6 mt-8 h-px bg-ink/15">
+            <span ref={barRef} className="block h-full origin-left bg-ink" style={{ scale: "0 1" }} />
+          </div>
+        )}
       </div>
     </section>
   );

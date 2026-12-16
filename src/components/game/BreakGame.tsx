@@ -14,15 +14,19 @@ const LAND_W = 960;
 const PORT_W = 520;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const noop = () => () => {};
-// The score bar above the board, and the gap between it and the board.
-const HUD_H = 64;
-const HUD_GAP = 12;
+// The score line above the board, and the gap between it and the board.
+const HUD_H = 68;
+const HUD_GAP = 8;
 
-/** The game's boxes are the site's: square, ruled, flat. */
-const BOX = "border border-on-deep/25 bg-on-deep/[0.04]";
-const TAG = "inline-block w-fit border-2 border-[#0C0C0C] bg-butter px-3 py-1 text-[0.75rem] font-bold uppercase tracking-tight text-[#0C0C0C] shadow-[4px_4px_0_#000]";
-const KEY = "inline-flex min-w-6 items-center justify-center border border-on-deep/35 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-on-deep";
-const CAPSULES = [["W", "Wide"], ["x3", "More balls"], ["S", "Slow"], ["F", "Fireball"], ["L", "Lasers"], ["+1", "Life"]];
+const LINK = "text-[0.8125rem] font-medium text-ink underline decoration-ink/25 underline-offset-4 transition-colors hover:decoration-vermilion";
+const CAPSULES = [
+  ["W", "Wide", "bg-butter text-[#0C0C0C]"],
+  ["x3", "More balls", "bg-vermilion text-white"],
+  ["S", "Slow", "bg-cobalt text-white"],
+  ["F", "Fireball", "bg-[#ff8a2b] text-[#0C0C0C]"],
+  ["L", "Lasers", "bg-ink text-paper"],
+  ["+1", "Life", "bg-vermilion text-white"],
+];
 const PROJECT_LIST = projects.map(({ slug, title }) => ({ slug, title }));
 
 const toggleFullscreen = (el: HTMLElement | null) => {
@@ -31,7 +35,7 @@ const toggleFullscreen = (el: HTMLElement | null) => {
   else void el.requestFullscreen?.();
 };
 
-const initial: GameState = { score: 0, best: 0, lives: 3, level: 1, levels: LEVELS.length, levelName: LEVELS[0].name, status: "ready", combo: 0, mult: 1, found: [] };
+const initial: GameState = { score: 0, best: 0, lives: 3, level: 1, levels: LEVELS.length, levelName: LEVELS[0].name, status: "ready", combo: 0, mult: 1, found: [], progress: 0 };
 
 /**
  * Break the Grid, full screen: move the paddle (mouse, touch or arrow keys), click or press Space to launch,
@@ -62,7 +66,7 @@ export default function BreakGame() {
 
   // The board takes the shape of the play area the first time it is measured, and keeps it (so going full
   // screen later does not restart a game in progress).
-  const boardH = box.h - HUD_H - HUD_GAP;
+  const boardH = box.h - (HUD_H + HUD_GAP);
   if (box.w > 0 && boardH > 0 && (!lock || lock.portrait !== portrait)) {
     setLock({ portrait, aspect: portrait ? clamp(box.w / boardH, 0.5, 0.8) : clamp(box.w / boardH, 1.3, 2.2) });
   }
@@ -105,11 +109,16 @@ export default function BreakGame() {
     const sync = () => {
       const cs = getComputedStyle(document.documentElement);
       const v = (name: string) => cs.getPropertyValue(name).trim();
-      setPalette({ a: v("--cobalt"), b: v("--vermilion"), c: v("--spark"), d: v("--on-deep"), ink: v("--deep"), font: getComputedStyle(document.body).fontFamily });
+      setPalette({ a: v("--cobalt"), b: v("--vermilion"), c: v("--spark"), d: v("--ink"), paper: v("--paper"), font: getComputedStyle(document.body).fontFamily });
     };
     sync();
     window.addEventListener("pm:theme", sync);
-    return () => window.removeEventListener("pm:theme", sync);
+    const mode = new MutationObserver(sync);
+    mode.observe(document.documentElement, { attributes: true, attributeFilter: ["data-mode", "style"] });
+    return () => {
+      window.removeEventListener("pm:theme", sync);
+      mode.disconnect();
+    };
   }, []);
 
   // Build a fresh game whenever the orientation changes.
@@ -222,11 +231,17 @@ export default function BreakGame() {
   const found = state.found.map((slug) => getProject(slug)).filter((x) => x !== undefined);
 
   return (
-    <div ref={shellRef} className="fixed inset-0 z-20 select-none overflow-hidden bg-deep text-on-deep">
-      {/* The play area: the whole screen, apart from the top bar and a thin strip of controls underneath */}
+    <div ref={shellRef} className="fixed inset-0 z-20 select-none overflow-hidden bg-paper text-ink">
+      {/* The same ruled guides as the home page. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <span className="absolute inset-y-0 left-1/4 border-l border-dashed border-ink/15" />
+        <span className="absolute inset-y-0 right-1/4 border-l border-dashed border-ink/15" />
+      </div>
+
+      {/* The play area: the whole screen under the top bar, with one row of small buttons underneath */}
       <div
         ref={regionRef}
-        className={`absolute inset-x-3 bottom-14 flex touch-none flex-col items-center justify-center md:inset-x-5 ${fs ? "top-0" : "top-[4.5rem]"}`}
+        className={`absolute inset-x-3 bottom-16 flex touch-none flex-col items-center justify-center md:inset-x-6 ${fs ? "top-2" : "top-[4.5rem]"}`}
         style={{ gap: HUD_GAP }}
         onPointerMove={(e) => gameRef.current?.setPointer(toLogical(e.clientX))}
         onPointerDown={(e) => {
@@ -235,48 +250,43 @@ export default function BreakGame() {
         }}
         data-cursor-label="Move"
       >
-        {/* Score bar, the same width as the board */}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2" style={{ width: shape.width, height: HUD_H }}>
-          <div className="flex gap-2">
-            <div className={`${BOX} flex min-w-[6.5rem] flex-col justify-center px-3`}>
-              <p className="label opacity-55">Score</p>
-              <p className="mt-1 text-2xl font-bold leading-none tracking-tight tabular-nums md:text-3xl">{String(state.score).padStart(4, "0")}</p>
-            </div>
-            <div className={`${BOX} hidden min-w-[6.5rem] flex-col justify-center px-3 sm:flex`}>
-              <p className="label opacity-55">Best</p>
-              <p className="mt-1 text-2xl font-bold leading-none tracking-tight tabular-nums opacity-60 md:text-3xl">{String(state.best).padStart(4, "0")}</p>
-            </div>
+        {/* One ruled line, set like the site's headlines. */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-3 border-b border-ink pb-2" style={{ width: shape.width, height: HUD_H }}>
+          <div>
+            <p className="text-[0.75rem] text-mute">
+              Level {state.level} of {state.levels}
+            </p>
+            <p className="text-[1.125rem] font-bold leading-tight tracking-tight md:text-[1.5rem]">{state.levelName}</p>
           </div>
-          <div className={`${BOX} flex min-w-[9rem] flex-col items-center justify-center gap-1.5 px-4 md:min-w-[15rem]`}>
-            <p className="text-[0.9375rem] font-bold uppercase leading-none tracking-tight md:text-[1.125rem]">{state.levelName}</p>
-            {/* one segment a level */}
-            <p className="flex w-full max-w-[11rem] gap-1" aria-label={`Level ${state.level} of ${state.levels}`}>
-              {Array.from({ length: state.levels }, (_, i) => (
-                <span key={i} className={`h-1.5 flex-1 ${i < state.level - 1 ? "bg-on-deep" : i === state.level - 1 ? "bg-butter" : "bg-on-deep/20"}`} />
+          <div className="flex items-start gap-2">
+            <p key={state.score} className="game-bump text-[2.75rem] font-bold leading-[0.85] tracking-[-0.06em] tabular-nums md:text-[3.75rem]">
+              {state.score}
+            </p>
+            {state.mult > 1 && (
+              <span key={state.mult} className="game-bump -rotate-6 bg-butter px-1.5 py-0.5 text-[0.875rem] font-bold leading-none text-[#0C0C0C]">
+                x{state.mult}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-col items-end gap-1.5">
+            <p className="flex gap-1.5" role="img" aria-label={`${state.lives} lives left`}>
+              {Array.from({ length: slots }, (_, i) => (
+                <span key={i} className={`h-3.5 w-3.5 transition-colors duration-500 ${i < state.lives ? "bg-vermilion" : "border border-ink/30"}`} />
               ))}
             </p>
+            <p className="text-[0.75rem] text-mute">
+              Best {state.best} · Work {state.found.length}/{projects.length}
+            </p>
           </div>
-          <div className="flex justify-end gap-2">
-            <div className={`${BOX} hidden min-w-[5.5rem] flex-col justify-center px-3 sm:flex`} title="Project bricks uncovered">
-              <p className="label opacity-55">Work found</p>
-              <p className="mt-1 text-2xl font-bold leading-none tracking-tight tabular-nums md:text-3xl">
-                {state.found.length}<span className="text-on-deep/40">/{projects.length}</span>
-              </p>
-            </div>
-            <div className={`${BOX} flex min-w-[5.5rem] flex-col justify-center gap-2 px-3`}>
-              <p className="label opacity-55">Lives</p>
-              <p className="flex gap-1.5" aria-label={`${state.lives} lives left`}>
-                {Array.from({ length: slots }, (_, i) => (
-                  <span key={i} className={`h-4 w-4 border ${i < state.lives ? "border-vermilion bg-vermilion" : "border-on-deep/35"}`} />
-                ))}
-              </p>
-            </div>
+          {/* The rule fills with red as the wall comes down. */}
+          <div className="col-span-3 -mb-[0.6875rem] h-[0.1875rem]" role="progressbar" aria-label="Level cleared" aria-valuenow={Math.round(state.progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full bg-vermilion transition-[width] duration-300" style={{ width: `${state.progress * 100}%` }} />
           </div>
         </div>
 
         <div
           ref={stageRef}
-          className="relative overflow-hidden border border-on-deep/25 bg-[color-mix(in_srgb,var(--on-deep)_5%,var(--deep))]"
+          className="relative overflow-hidden"
           style={shape}
           role="application"
           aria-label="Break the Grid game. Move with the mouse, touch or arrow keys. Press Space to launch."
@@ -284,49 +294,38 @@ export default function BreakGame() {
           <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 
           {fresh && !over && (
-            <div className="pointer-events-none absolute inset-x-0 top-[61%] flex -translate-y-1/2 justify-center px-3">
-              <div className="flex max-w-[34rem] flex-col items-center gap-3 border border-on-deep/25 bg-deep/95 px-5 py-4 text-center md:gap-4 md:px-9 md:py-6">
-                <h2 className="text-[2rem] font-bold uppercase leading-none tracking-[-0.04em] md:text-[3.75rem]">
-                  Break the <span className="inline-block -rotate-2 bg-butter px-2 text-[#0C0C0C]">grid</span>
-                </h2>
-                <p className="label opacity-80">
-                  <span className="hidden md:inline">Move to aim · click or press Space to launch</span>
-                  <span className="md:hidden">Drag to move · tap to launch</span>
-                </p>
-                <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2" aria-label="Capsules to catch">
-                  {CAPSULES.map(([k, v]) => (
-                    <li key={k} className="flex items-center gap-1.5">
-                      <span className={KEY}>{k}</span>
-                      <span className="text-[0.75rem] text-on-deep/65">{v}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="hidden text-[0.75rem] text-on-deep/55 md:block">Break the ★ bricks to uncover my work.</p>
-                <p className={TAG}>{reward ? "Your winner's card is saved below" : `Clear all ${state.levels} levels first try for a gold card`}</p>
-              </div>
+            <div className="pointer-events-none absolute inset-x-0 top-[62%] flex -translate-y-1/2 flex-col items-center gap-4 px-3 text-center">
+              <h2 className="text-[3rem] font-bold leading-[0.85] tracking-[-0.06em] md:text-[6rem]">
+                Break the grid<span aria-hidden className="ml-2 inline-block h-[0.16em] w-[0.16em] bg-vermilion" />
+              </h2>
+              <p className="text-[0.9375rem] text-mute">Crack the ★ bricks to uncover my work.</p>
+              <span className="pointer-events-auto">
+                <Cta onClick={() => gameRef.current?.launch()} icon="→">Play</Cta>
+              </span>
+              <ul className="mt-1 hidden flex-wrap justify-center gap-x-4 gap-y-2 sm:flex" aria-label="Capsules to catch">
+                {CAPSULES.map(([k, v, c]) => (
+                  <li key={k} className="flex items-center gap-1.5 text-[0.75rem] text-mute">
+                    <span className={`inline-flex min-w-6 justify-center px-1 py-0.5 text-[0.625rem] font-bold ${c}`}>{k}</span>
+                    {v}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
           {state.status === "ready" && !fresh && !over && (
-            <div className="pointer-events-none absolute inset-x-0 top-[70%] flex -translate-y-1/2 justify-center px-3">
-              <div className="flex flex-col items-center gap-3 border border-on-deep/25 bg-deep/95 px-7 py-4 text-center">
-                <p className={TAG}>
-                  Level {state.level} of {state.levels}
-                </p>
-                <p className="text-[1.75rem] font-bold uppercase leading-none tracking-[-0.035em] md:text-[2.75rem]">{state.levelName}</p>
-                <p className="label opacity-70">
-                  <span className="hidden md:inline">Click or press Space to launch</span>
-                  <span className="md:hidden">Tap to launch</span>
-                </p>
-              </div>
+            <div key={state.level} className="game-bump pointer-events-none absolute inset-x-0 top-[68%] flex -translate-y-1/2 flex-col items-center gap-2 px-3 text-center">
+              <p className="text-[2.5rem] font-bold leading-none tracking-[-0.05em] md:text-[4rem]">{state.levelName}</p>
+              <p className="text-[0.875rem] text-mute">
+                <span className="hidden md:inline">Click or press Space to launch</span>
+                <span className="md:hidden">Tap to launch</span>
+              </p>
             </div>
           )}
 
           {state.status === "clear" && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <p className="-rotate-3 border-4 border-[#0C0C0C] bg-butter px-6 py-3 text-[2rem] font-bold uppercase leading-none tracking-tight text-[#0C0C0C] shadow-[8px_8px_0_#000] md:text-[4rem]">
-                Level cleared
-              </p>
+              <p className="game-bump -rotate-3 bg-butter px-5 py-2 text-[2rem] font-bold leading-none tracking-tight text-[#0C0C0C] md:text-[4rem]">Level cleared</p>
             </div>
           )}
 
@@ -337,9 +336,9 @@ export default function BreakGame() {
                 if (gameRef.current) gameRef.current.paused = false;
                 setPaused(false);
               }}
-              className="absolute inset-0 flex items-center justify-center bg-deep/70"
+              className="absolute inset-0 flex items-center justify-center bg-paper/70"
             >
-              <span className="label text-on-deep">
+              <span className="bg-ink px-5 py-2.5 text-[0.8125rem] font-semibold text-paper">
                 Paused · <span className="pointer-coarse:hidden">press P</span>
                 <span className="hidden pointer-coarse:inline">tap to play</span>
               </span>
@@ -347,40 +346,41 @@ export default function BreakGame() {
           )}
 
           {over && (
-            <div className="absolute inset-0 flex items-center justify-center bg-deep/85 p-6 backdrop-blur-[2px]">
-              <div className="max-w-md text-center text-on-deep">
-                <p className="label mb-4 opacity-70">
-                  Score {state.score} · Best {state.best}
+            <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-paper/95 p-6">
+              <div className="game-bump max-w-md text-center">
+                <p className="mb-3 text-[0.875rem] text-mute">
+                  Score {state.score}
+                  {state.score > 0 && state.score >= state.best ? <span className="ml-2 bg-butter px-2 py-0.5 text-[0.75rem] font-bold text-[#0C0C0C]">New best</span> : ` · Best ${state.best}`}
                 </p>
-                <p className="text-4xl font-bold uppercase leading-[0.95] tracking-[-0.04em] md:text-6xl">
+                <p className="text-4xl font-extrabold leading-[1] tracking-[-0.04em] md:text-6xl">
                   {state.status === "won" ? (
                     <>
-                      You broke <span className="inline-block -rotate-2 bg-butter px-2 text-[#0C0C0C]">Hire me</span>
+                      You broke <span className="bg-butter px-2 text-[#0C0C0C]">Hire me</span>
                     </>
                   ) : (
                     <>
-                      Out of <span className="inline-block -rotate-2 bg-vermilion px-2 text-white">lives</span>
+                      Out of <span className="text-vermilion">lives</span>
                     </>
                   )}
                 </p>
-                <p className="mt-4 text-[0.9375rem] leading-snug text-on-deep/75">
+                <p className="mt-4 text-[0.9375rem] leading-snug text-mute">
                   {state.status === "won" ? "Fine. You can hire me anyway." : "Good run. You could still hire me."}
                 </p>
                 {state.status === "won" && reward && (
                   <div className="mt-6">
-                    <Cta onClick={() => setCard(true)} icon="→" dark>{`Claim your ${reward.gold ? "gold " : ""}card`}</Cta>
+                    <Cta onClick={() => setCard(true)} icon="→">{`Claim your ${reward.gold ? "gold " : ""}card`}</Cta>
                   </div>
                 )}
                 {found.length > 0 && (
                   <div className="mt-6">
-                    <p className="label mb-2.5 opacity-60">Work you uncovered</p>
+                    <p className="mb-2.5 text-[0.75rem] text-mute">Work you uncovered</p>
                     <div className="flex flex-wrap justify-center gap-2">
                       {found.map((pr) => (
                         <a
                           key={pr.slug}
                           href={projectHref(pr)}
                           {...linkTarget(pr)}
-                          className="border border-on-deep/35 px-3.5 py-1.5 text-[0.8125rem] font-medium transition-colors hover:bg-on-deep hover:text-deep"
+                          className={LINK}
                         >
                           {pr.title} ↗
                         </a>
@@ -396,11 +396,10 @@ export default function BreakGame() {
                     }}
                     icon="↻"
                     plain
-                    dark
                   >
                     {state.status === "won" ? "Play again" : "Try again"}
                   </Cta>
-                  <Cta href="/contact" dark>Hire me</Cta>
+                  <Cta href="/contact">Hire me</Cta>
                 </div>
               </div>
             </div>
@@ -410,42 +409,24 @@ export default function BreakGame() {
 
       {card && reward && <RewardCard reward={reward} onClose={() => setCard(false)} />}
 
-      {/* Controls strip */}
-      <div className="label absolute inset-x-0 bottom-0 flex h-14 items-center justify-between gap-3 px-4 text-on-deep/60 md:px-6">
-        <span className="hidden items-center gap-4 lg:flex">
-          {[["← →", "Move"], ["Space", "Launch"], ["P", "Pause"], ["R", "Restart"], ["F", "Full screen"]].map(([k, v]) => (
-            <span key={k} className="flex items-center gap-1.5">
-              <span className={KEY}>{k}</span>
-              {v}
-            </span>
-          ))}
-        </span>
-        <span className="ml-auto flex items-center gap-2">
+      {/* Small and out of the way */}
+      <div className="absolute inset-x-0 bottom-0 flex h-16 items-center justify-between gap-3 px-4 md:px-6">
+        <p className="hidden text-[0.75rem] text-mute md:block">← → move · Space launch · P pause · R restart · F full screen</p>
+        <div className="ml-auto flex items-center gap-5">
           {reward && (
-            <button type="button" onClick={() => setCard(true)} className="whitespace-nowrap border border-butter px-3 py-1.5 text-butter transition-colors hover:bg-butter hover:text-[#0C0C0C] md:px-4">
+            <button type="button" onClick={() => setCard(true)} className={LINK}>
               ★ My card
             </button>
           )}
-          <button
-            type="button"
-            onClick={toggleAmbient}
-            data-sound-toggle
-            aria-pressed={soundOn}
-            className="whitespace-nowrap border border-on-deep/30 px-3 py-1.5 transition-colors hover:border-on-deep hover:text-on-deep md:px-4"
-          >
+          <button type="button" onClick={toggleAmbient} data-sound-toggle aria-pressed={soundOn} className={LINK}>
             Sound {soundOn ? "on" : "off"}
           </button>
           {canFullscreen && (
-            <button
-              type="button"
-              onClick={() => toggleFullscreen(shellRef.current)}
-              aria-pressed={fs}
-              className="whitespace-nowrap border border-on-deep/30 px-3 py-1.5 transition-colors hover:border-on-deep hover:text-on-deep md:px-4"
-            >
+            <button type="button" onClick={() => toggleFullscreen(shellRef.current)} aria-pressed={fs} className={LINK}>
               {fs ? "Exit full screen" : "Full screen"}
             </button>
           )}
-        </span>
+        </div>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
   "name": "Parv Marwaha",
   "role": "Designer",
   "title": "Parv Marwaha — Designer",
-  "description": "Parv Marwaha is a designer working across UI/UX, brand identity and motion. Available for freelance and full-time work.",
+  "description": "Parv Marwaha is a designer from India working across UI/UX, brand identity and motion, and building what he designs.",
   "email": "parvmarwaha1@gmail.com",
   "phone": "+91 9625432705",
   "resume": {
@@ -20,8 +20,8 @@
     }
   ],
   "availability": "Available for freelance & full-time",
-  "coverLine": "Designer for UI/UX, brand identity and motion, who ships the code too.",
-  "intro": "I'm Parv, a designer from India. I design interfaces, shape identities and build experiences that leave an impression.",
+  "coverLine": "I design UI, brands and motion. Then I make it work.",
+  "intro": "I'm Parv, a designer from India. I make interfaces that explain themselves, identities that stick and experiences you want to poke.",
   "tools": [
     "Figma",
     "After Effects",
@@ -30,13 +30,13 @@
     "Illustrator"
   ],
   "aiNote": {
-    "short": "AI is part of how I work: I use it to make products more engaging, user-friendly and interactive.",
-    "long": "I actively try to bring AI into my practice. Claude and Antigravity sit next to Figma, After Effects and Illustrator, and I use them to get to outputs that make the end product more engaging, more user-friendly and more interactive for the person using it."
+    "short": "I don't stop at the mockup. With AI beside me, a screen turns into something you can open, tap and break.",
+    "long": "Varnmala and Noto are apps I designed and then built with Claude. So is this website. Tools will keep changing, so I'd rather show you what they let me make."
   },
   "about": {
-    "lead": "I'm Parv Marwaha, a designer from India. I like making things that look considered, and I can build and ship them too.",
+    "lead": "I'm a designer from India who gets restless when an idea stays a picture. So I design it, move it, and then make it work.",
     "paragraphs": [
-      "Most of my work is product design and brand identity, with motion alongside. Lately I also build what I design: Varnmala and Noto are apps I designed and then built with Claude.",
+      "Mostly product design and brand identity, with motion running through both.",
       "I'm open to freelance projects and full-time roles."
     ],
     "disciplines": {
@@ -46,5 +46,5 @@
       "Illustration": "Shape-based vector illustration."
     }
   },
-  "hireComment": "Need a designer who also ships the code? Let's talk."
+  "hireComment": "Got something that only exists in your head? Let's make it real."
 }

@@ -28,7 +28,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // The Lab used to be called Canvas.
-    return [{ source: "/canvas", destination: "/lab", permanent: false }];
+    return [
+      { source: "/canvas", destination: "/lab", permanent: false },
+      // The old experiment pages are gone; links to them land in the Lab.
+      { source: "/lab/:old(claw|stickers|vending)", destination: "/lab", permanent: false },
+    ];
   },
 };
 

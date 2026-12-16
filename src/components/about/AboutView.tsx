@@ -1,85 +1,104 @@
 import Image from "next/image";
+import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 import Cta from "@/components/ui/Cta";
 import { site as liveSite } from "@/content/site";
-import { projects as liveProjects, DISCIPLINES, isOfType, type ContentProps } from "@/content/projects";
+import type { ContentProps } from "@/content/projects";
+import { NOW, HISTORY } from "@/content/resume";
 
-const DISCIPLINE_NAMES = { "UI/UX": "UI/UX design", Branding: "Brand identity", Motion: "Motion graphics", Illustration: "Illustration" } as const;
-
-/** Every part of the page shares these two columns, so the edges line up all the way down. */
-const COLUMNS = "grid gap-x-16 gap-y-6 lg:grid-cols-[24rem_minmax(0,1fr)]";
+/** Every part of the page: a small heading on the left, its content on the right, a fine rule above. */
+const PART = "grid gap-x-12 gap-y-6 border-t border-line py-14 md:grid-cols-[14rem_minmax(0,1fr)] md:py-20";
+const H2 = "text-[1.125rem] font-semibold tracking-tight";
+const LINK = "text-[0.9375rem] font-medium underline decoration-ink/30 underline-offset-8 hover:decoration-ink";
 
 /**
- * About: who I am beside the photograph, as it was taken; then what I do, the tools and a way to get in touch, set
- * quietly as ruled rows. The text lives in src/content/site.ts.
+ * About: who I am beside the photograph (as it was taken), where I work now, where I have been and how far I take a design. The history comes from the résumé (content/resume.ts).
  */
-export default function AboutView({ site = liveSite, projects = liveProjects }: ContentProps) {
-  const facts: [string, React.ReactNode][] = [
-    ["Based in", "India"],
-    ["Status", site.availability],
-    ["Email", <a key="e" href={`mailto:${site.email}`} className="break-all underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink">{site.email}</a>],
-    ["Phone", <a key="p" href={site.phoneHref} className="underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink">{site.phone}</a>],
-  ];
-  const kinds = DISCIPLINES.filter((t) => projects.some((p) => isOfType(p, t)));
-
+export default function AboutView({ site = liveSite }: ContentProps) {
   return (
     <>
-      <main className="mx-auto w-full max-w-[78rem] px-4 pb-24 pt-28 md:px-8 md:pb-32 md:pt-36">
-        <h1 className="border-b border-ink pb-5 text-[clamp(3.5rem,8vw,7rem)] font-bold leading-[0.85] tracking-[-0.055em]">
-          Ab<em className="font-display font-normal italic text-cobalt">out</em>
-        </h1>
-
-        <div className={`${COLUMNS} items-start pt-10`}>
-          <div className="relative aspect-[4/5] w-full max-w-[24rem] overflow-hidden bg-paper-2">
+      <main className="mx-auto w-full max-w-[72rem] px-4 pb-10 pt-28 md:px-8 md:pt-36">
+        <section className="grid gap-10 pb-16 md:pb-24 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-end lg:gap-20" aria-label="Who I am">
+          <div>
+            <h1 className="text-[clamp(3rem,7vw,6rem)] font-semibold leading-[0.95] tracking-[-0.045em]">
+              Parv <span className="text-cobalt">Marwaha</span>
+            </h1>
+            <p className="mt-10 max-w-[36rem] text-[clamp(1.25rem,1.9vw,1.625rem)] font-medium leading-[1.35] tracking-[-0.015em]">{site.about.lead}</p>
+            {site.about.paragraphs.map((t) => (
+              <p key={t} className="mt-4 max-w-[36rem] text-[1rem] leading-relaxed text-mute">
+                {t}
+              </p>
+            ))}
+          </div>
+          <div className="relative aspect-[4/5] w-full max-w-[22rem] overflow-hidden bg-paper-2">
             <Image
               src="/images/parv-marwaha.webp"
               alt="Parv Marwaha smiling at the camera from behind red flowers in a café"
               fill
               preload
-              sizes="(max-width: 1024px) 100vw, 24rem"
+              sizes="(max-width: 1024px) 100vw, 22rem"
               className="object-cover"
               style={{ objectPosition: "50% 70%" }}
             />
           </div>
-          <div>
-            <p className="text-[clamp(1.625rem,2.6vw,2.5rem)] font-semibold leading-[1.15] tracking-[-0.03em]">{site.about.lead}</p>
-            {site.about.paragraphs.map((t) => (
-              <p key={t} className="mt-5 max-w-[38rem] text-[1rem] leading-relaxed text-ink/70">
-                {t}
-              </p>
-            ))}
-            <dl className="mt-10 grid sm:grid-cols-2">
-              {facts.map(([k, v]) => (
-                <div key={k} className="border-t border-line py-4 pr-4">
-                  <dt className="text-[0.75rem] uppercase text-mute">{k}</dt>
-                  <dd className="mt-1 text-[0.9375rem] font-medium leading-snug">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </div>
-
-        <section className={`${COLUMNS} mt-24 border-t border-ink pt-6`} aria-label="What I do">
-          <h2 className="text-[1.25rem] font-semibold tracking-tight">What I do</h2>
-          <ul>
-            {kinds.map((t) => (
-              <li key={t} className="grid gap-1 border-b border-line pb-5 pt-5 first:pt-0 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-8">
-                <h3 className="text-[1rem] font-semibold tracking-tight">{DISCIPLINE_NAMES[t]}</h3>
-                <p className="max-w-[36rem] text-[0.9375rem] leading-relaxed text-ink/70">{site.about.disciplines[t]}</p>
-              </li>
-            ))}
-          </ul>
         </section>
 
-        <section className={`${COLUMNS} mt-16 border-t border-ink pt-6`} aria-label="Toolkit">
-          <h2 className="text-[1.25rem] font-semibold tracking-tight">Toolkit</h2>
+        <section className={PART} aria-label="What I am doing now">
+          <h2 className={`${H2} flex h-fit items-center gap-2.5`}>
+            <span className="h-2 w-2 rounded-full bg-vermilion" />
+            Right now
+          </h2>
           <div>
-            <p className="text-[1.25rem] font-medium tracking-tight">{site.tools.join(" · ")}</p>
-            <p className="mt-3 max-w-[36rem] text-[0.9375rem] leading-relaxed text-ink/70">{site.aiNote.short}</p>
-            <div className="mt-10 flex flex-wrap items-center gap-5">
-              <Cta href="/contact">Hire me</Cta>
+            <p className="text-[clamp(1.5rem,2.6vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.025em]">
+              {NOW.role} at {NOW.place}
+            </p>
+            <p className="mt-2 text-[0.875rem] text-mute">
+              Since {NOW.since} · {NOW.detail}
+            </p>
+            <p className="mt-5 max-w-[38rem] text-[1rem] leading-relaxed text-ink/75">{NOW.text}</p>
+          </div>
+        </section>
+
+        <section className={PART} aria-label="Where I have been">
+          <h2 className={H2}>Experience and study</h2>
+          <ol>
+            {HISTORY.map((h) => (
+              <li key={h.what} className="grid gap-1 border-b border-line py-5 first:pt-0 last:border-b-0 last:pb-0 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-8">
+                <p className="text-[0.875rem] tabular-nums text-mute">{h.when}</p>
+                <div>
+                  <h3 className="text-[1.0625rem] font-semibold tracking-tight">{h.what}</h3>
+                  <p className="text-[0.9375rem] text-ink/75">{h.where}</p>
+                  <p className="mt-1 text-[0.875rem] text-mute">{h.note}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className={PART} aria-label="Past the mockup">
+          <h2 className={H2}>Past the mockup</h2>
+          <div>
+            <p className="max-w-[38rem] text-[clamp(1.5rem,2.6vw,2.25rem)] font-semibold leading-[1.15] tracking-[-0.025em]">{site.aiNote.short}</p>
+            <p className="mt-5 max-w-[38rem] text-[1rem] leading-relaxed text-ink/75">{site.aiNote.long}</p>
+            <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
+              {[
+                ["Varnmala", "/work/varnmala"],
+                ["Noto", "/work/noto"],
+                ["Play in the Lab", "/lab"],
+              ].map(([label, href]) => (
+                <li key={href}>
+                  <Link href={href} className={LINK}>
+                    {label} →
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-5">
+              <Cta href={site.resume.href} download={site.resume.file}>Download resume</Cta>
               {site.socials.map((s) => (
-                <Cta key={s.label} href={s.href} plain>{s.label}</Cta>
+                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" className={LINK}>
+                  {s.label} ↗
+                </a>
               ))}
             </div>
           </div>

@@ -13,7 +13,7 @@ export default function SiteFooter({ cta = true, site = liveSite }: { cta?: bool
   return (
     <footer aria-label="Contact and site links" className="mt-auto">
       <div className="bg-cobalt py-4 text-white">
-        <Ticker items={["Let's work together", site.email, site.availability, `${site.name} © 2026`, "Designer"]} />
+        <Ticker items={["Got an idea?", site.email, site.availability, `${site.name} © 2026`, "Designer"]} />
       </div>
       <div className="relative overflow-hidden bg-[#0b0b0d] text-white">
         {cta && (
@@ -21,7 +21,7 @@ export default function SiteFooter({ cta = true, site = liveSite }: { cta?: bool
             <Construction className="pointer-events-none absolute left-1/2 top-1/2 h-[92%] -translate-x-1/2 -translate-y-1/2 overflow-visible text-white/25" />
             <div className="relative">
               <h2 className="text-[clamp(3rem,8vw,7.5rem)] font-semibold leading-[0.92] tracking-[-0.055em]">
-                Let&apos;s work<br /><em className="font-display font-normal italic">together.</em>
+                Got an idea?<br /><em className="font-display font-normal italic">Let&apos;s make it.</em>
               </h2>
               <a href={`mailto:${site.email}`} className="mt-8 inline-block break-all text-[1.125rem] underline decoration-white/40 underline-offset-8 hover:decoration-vermilion md:text-[1.375rem]">
                 {site.email}

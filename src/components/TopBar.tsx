@@ -31,6 +31,9 @@ export default function TopBar({ site = liveSite, preview }: { preview?: string 
     return () => getLenis()?.start();
   }, [open]);
 
+  // The Lab is full screen and carries its own way back.
+  if (pathname === "/lab" || pathname.startsWith("/lab/")) return null;
+
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-[60] border-b border-line bg-paper text-ink">

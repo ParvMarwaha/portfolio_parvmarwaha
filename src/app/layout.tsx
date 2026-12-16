@@ -6,6 +6,7 @@ import "./globals.css";
 import SiteChrome from "@/components/SiteChrome";
 import SmoothScroll from "@/components/SmoothScroll";
 import TopBar from "@/components/TopBar";
+import LabGate from "@/components/patch/LabGate";
 import Confetti from "@/components/Confetti";
 import { site } from "@/content/site";
 import { THEME_KEY, modeScript, themeCss } from "@/content/themes";
@@ -65,6 +66,7 @@ export default function RootLayout({
           <SmoothScroll>
             <FpsMeter />
             <TopBar />
+            <LabGate />
             <FaviconBlink />
             <Confetti />
             {children}

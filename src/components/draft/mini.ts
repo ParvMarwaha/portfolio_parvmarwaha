@@ -1,6 +1,6 @@
 /**
- * A small vinyl-toy Parv, ray-marched in a fragment shader: curls, clear-framed glasses, a closed smile, a blue
- * fleece and the patterned scarf. The head follows the pointer, the mouth moves while it talks, and one hand holds
+ * A small toy Parv, ray-marched in a fragment shader: curls, clear-framed glasses, moustache and stubble, a blue
+ * fleece, the patterned scarf, a watch and a red thread. The head follows the pointer, the mouth moves while it talks, and one hand holds
  * whatever it is talking about.
  */
 const VERT = `#version 300 es
@@ -27,6 +27,8 @@ out vec4 o;
 #define PROP 6.0
 #define SHADES 7.0
 #define BERET 8.0
+#define WATCH 9.0
+#define THREAD 10.0
 
 float smin(float a, float b, float k) {
   float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
@@ -57,67 +59,97 @@ void take(inout vec2 best, float d, float id) { if (d < best.x) best = vec2(d, i
 /* The head in its own space: centre of the skull at the origin. */
 vec3 headSpace(vec3 p) {
   vec3 pivot = vec3(0.0, -0.22, 0.0);
-  return uHead * (p - vec3(uBob, 0.0) - pivot) + pivot - vec3(0.0, 0.25, 0.0);
+  return uHead * (p - vec3(uBob, 0.0) - pivot) + pivot - vec3(0.0, 0.38, 0.0);
+}
+
+/* A head of ringlets: space is cut into small cells, and each holds one little coil, tipped its own way. */
+float coilsAt(vec3 q) {
+  const float S = 0.125;
+  vec3 i = floor(q / S - 0.5);
+  float best = 1.0;
+  for (int n = 0; n < 8; n++) {
+    vec3 c = i + vec3(n & 1, (n >> 1) & 1, (n >> 2) & 1);
+    vec3 h = fract(c * vec3(0.1031, 0.103, 0.0973));
+    h += dot(h, h.yxz + 33.33);
+    h = fract((h.xxy + h.yxx) * h.zyx);
+    vec3 p = q - (c + 0.5 + (h - 0.5) * 0.5) * S;
+    // An open curl, a C rather than a ring, lying half turned on the head.
+    vec3 out1 = normalize(q - vec3(0.0, 0.2, -0.05));
+    vec3 axis = normalize(out1 * 0.7 + (h.zxy - 0.5) * 1.7);
+    vec3 u = normalize(cross(axis, h.yzx - 0.5));
+    vec3 v = cross(axis, u);
+    vec3 l = vec3(abs(dot(p, u)), dot(p, v), dot(p, axis));
+    float k = -0.6 * l.x > 0.8 * l.y ? dot(l.xy, vec2(0.8, -0.6)) : length(l.xy);
+    best = smin(best, sqrt(max(dot(l, l) + 0.0036 - 0.12 * k, 0.0)) - 0.033, 0.014);
+  }
+  return best;
 }
 
 float hairAt(vec3 q) {
-  float bound = length(q - vec3(0.0, 0.2, -0.05)) - 0.9;
+  float bound = length(q - vec3(0.0, 0.25, -0.05)) - 0.92;
   if (bound > 0.1) return bound;
   vec3 m = vec3(abs(q.x), q.y, q.z);
-  float d = ellipsoid(q - vec3(0.0, 0.26, -0.07), vec3(0.6, 0.45, 0.55));
-  // Curls: a heavy mop, higher on one side.
-  d = smin(d, ball(m, vec3(0.5, 0.22, -0.02), 0.2), 0.07);
-  d = smin(d, ball(m, vec3(0.52, 0.0, -0.1), 0.15), 0.07);
-  d = smin(d, ball(m, vec3(0.47, -0.16, -0.16), 0.11), 0.07);
-  d = smin(d, ball(m, vec3(0.4, 0.46, 0.14), 0.22), 0.06);
-  d = smin(d, ball(q, vec3(-0.24, 0.61, 0.17), 0.23), 0.06);
-  d = smin(d, ball(q, vec3(0.12, 0.68, 0.14), 0.25), 0.06);
-  d = smin(d, ball(q, vec3(0.35, 0.6, 0.0), 0.2), 0.06);
-  d = smin(d, ball(q, vec3(0.0, 0.58, -0.2), 0.31), 0.08);
-  // The fringe, coming well down the forehead.
-  d = smin(d, ball(q, vec3(-0.31, 0.38, 0.39), 0.14), 0.04);
-  d = smin(d, ball(q, vec3(-0.12, 0.43, 0.44), 0.13), 0.04);
-  d = smin(d, ball(q, vec3(0.09, 0.47, 0.43), 0.13), 0.04);
-  d = smin(d, ball(q, vec3(0.29, 0.41, 0.39), 0.13), 0.04);
+  float d = ellipsoid(q - vec3(0.0, 0.3, -0.09), vec3(0.55, 0.42, 0.52));
+  // Sides stop at the top of the ears.
+  d = smin(d, ball(m, vec3(0.47, 0.25, -0.05), 0.17), 0.07);
+  d = smin(d, ball(m, vec3(0.53, 0.09, -0.09), 0.14), 0.06);
+  d = smin(d, ball(m, vec3(0.52, -0.1, -0.12), 0.11), 0.06);
+  // The mop: high and heavy, a little higher to the left.
+  d = smin(d, ball(m, vec3(0.38, 0.49, 0.1), 0.21), 0.06);
+  d = smin(d, ball(q, vec3(-0.27, 0.6, 0.14), 0.22), 0.07);
+  d = smin(d, ball(q, vec3(0.04, 0.66, 0.13), 0.23), 0.07);
+  d = smin(d, ball(q, vec3(0.3, 0.59, 0.05), 0.2), 0.07);
+  d = smin(d, ball(q, vec3(0.0, 0.54, -0.2), 0.3), 0.08);
+  d = smin(d, ball(q, vec3(-0.45, 0.47, 0.02), 0.17), 0.06);
+  // The fringe: low on the left, lifted off the forehead on the right.
+  d = smin(d, ball(q, vec3(-0.33, 0.43, 0.38), 0.14), 0.04);
+  d = smin(d, ball(q, vec3(-0.14, 0.5, 0.42), 0.13), 0.04);
+  d = smin(d, ball(q, vec3(0.08, 0.57, 0.4), 0.12), 0.04);
+  d = smin(d, ball(q, vec3(0.29, 0.51, 0.36), 0.12), 0.04);
   // Keep the face clear.
-  d = max(d, -ellipsoid(q - vec3(0.0, -0.11, 0.5), vec3(0.46, 0.43, 0.43)));
-  // One curl loose in the middle of the forehead.
-  vec3 c = q - vec3(-0.01, 0.285, 0.495);
-  float curl = length(vec2(length(c.xy) - 0.042, c.z)) - 0.017;
+  d = max(d, -ellipsoid(q - vec3(0.02, -0.07, 0.5), vec3(0.45, 0.48, 0.44)));
+  // Curls spilling over the hairline.
+  d = smin(d, ball(q, vec3(-0.22, 0.39, 0.45), 0.075), 0.035);
+  d = smin(d, ball(q, vec3(0.02, 0.47, 0.44), 0.07), 0.035);
+  d = smin(d, ball(q, vec3(0.37, 0.38, 0.37), 0.085), 0.035);
+  // The curl that hangs over the left brow.
+  vec3 c = q - vec3(-0.19, 0.29, 0.475);
+  float curl = length(vec2(length(c.xy) - 0.05, c.z)) - 0.019;
   curl = max(curl, min(c.x, c.y));
-  curl = min(curl, capsule(q, vec3(-0.015, 0.37, 0.47), vec3(-0.05, 0.3, 0.495), 0.02));
+  curl = min(curl, capsule(q, vec3(-0.17, 0.41, 0.45), vec3(-0.24, 0.3, 0.475), 0.024));
   // Further off than the ringlets can reach, the smooth shape is enough.
-  if (d > 0.12) return min((d - 0.04) * 0.68, curl);
-  // Ringlets, in two sizes.
-  d += 0.027 * sin(21.0 * q.x + 2.2 * sin(17.0 * q.y)) * sin(21.0 * q.y + 2.2 * sin(19.0 * q.z)) * sin(21.0 * q.z + 1.7);
-  d += 0.011 * sin(47.0 * q.x + sin(31.0 * q.z)) * sin(47.0 * q.y + sin(29.0 * q.x)) * sin(47.0 * q.z);
-  return min(d * 0.68, curl);
+  if (d > 0.068) return min((d - 0.05) * 0.72, curl);
+  // A soft core, and the coils standing just proud of it.
+  float hair = smin(d + 0.028, max(coilsAt(q), d - 0.048), 0.026);
+  return min(hair * 0.72, curl);
 }
 
 /* The black pair that drops in for the code card. */
 float shadesAt(vec3 q) {
   vec3 m = vec3(abs(q.x), q.y - (1.0 - uShades) * 1.3, q.z);
   float z = m.z - (0.548 - m.x * m.x * 0.22);
-  float lens = rect2(m.xy - vec2(0.235, 0.02), vec2(0.2, 0.105), 0.035);
+  float lens = rect2(m.xy - vec2(0.262, 0.02), vec2(0.205, 0.11), 0.035);
   lens = min(lens, rect2(m.xy - vec2(0.0, 0.085), vec2(0.07, 0.02), 0.01));
   vec2 w = vec2(lens, abs(z) - 0.014);
   return length(max(w, 0.0)) + min(max(w.x, w.y), 0.0) - 0.006;
 }
 float beretAt(vec3 q) {
-  vec3 c = q - vec3(-0.16, 0.9 + (1.0 - uBeret) * 1.1, 0.08);
-  c.xy = mat2(0.955, -0.296, 0.296, 0.955) * c.xy;
-  float d = ellipsoid(c, vec3(0.5, 0.15, 0.48));
-  return min(d, capsule(c, vec3(0.0, 0.13, 0.0), vec3(0.03, 0.22, 0.0), 0.028));
+  // A red cap, pushed back on the curls.
+  vec3 c = q - vec3(0.02, 0.7 + (1.0 - uBeret) * 1.1, 0.04);
+  c.yz = mat2(0.97, 0.24, -0.24, 0.97) * c.yz;
+  float dome = max(ellipsoid(c, vec3(0.45, 0.32, 0.45)), -c.y);
+  float brim = max(ellipsoid(c - vec3(0.0, 0.015, 0.4), vec3(0.34, 0.036, 0.3)), 0.2 - c.z);
+  return min(min(dome, brim), ball(c, vec3(0.0, 0.32, 0.0), 0.035));
 }
 
 float framesAt(vec3 q) {
   vec3 m = vec3(abs(q.x), q.y, q.z);
   // Rims curve a little with the face.
   float z = m.z - (0.53 - m.x * m.x * 0.22);
-  float rim = abs(rect2(m.xy - vec2(0.24, 0.0), vec2(0.188, 0.14), 0.07)) - 0.0125 - 0.012 * bold();
+  float rim = abs(rect2(m.xy - vec2(0.262, 0.0), vec2(0.195, 0.148), 0.06)) - 0.0125 - 0.012 * bold();
   float d = length(max(vec2(rim, abs(z) - 0.014), 0.0)) + min(max(rim, abs(z) - 0.014), 0.0) - 0.004;
   d = min(d, capsule(m, vec3(0.0, 0.065, 0.54), vec3(0.058, 0.055, 0.532), 0.013));
-  d = min(d, capsule(m, vec3(0.42, 0.08, 0.485), vec3(0.53, 0.07, 0.22), 0.016));
+  d = min(d, capsule(m, vec3(0.45, 0.08, 0.475), vec3(0.53, 0.07, 0.22), 0.016));
   d = min(d, capsule(m, vec3(0.53, 0.07, 0.22), vec3(0.56, 0.02, 0.0), 0.016));
   return d;
 }
@@ -173,18 +205,24 @@ vec2 map(vec3 world) {
     vec3 elbow = vec3(-0.72, -0.86 + 0.14 * uWave, 0.1);
     trunk = smin(trunk, capsule(p, vec3(-0.46, -0.66, 0.02), elbow, 0.135), 0.08);
     trunk = smin(trunk, capsule(p, elbow, mix(elbow, free, 0.82), 0.115), 0.05);
-    vec2 ring = vec2(length(p.xz) - 0.23, p.y + 0.44);
+    vec2 ring = vec2(length(p.xz) - 0.3, p.y + 0.46);
     trunk = smin(trunk, length(ring) - 0.06, 0.04);
     take(best, trunk, FLEECE);
 
     // Scarf: a loop round the neck and two ends down the front.
-    float loop_ = length(vec2(length(p.xz * vec2(1.0, 1.08)) - 0.27, p.y + 0.42 + 0.07 * p.z)) - 0.085;
+    float loop_ = length(vec2(length(p.xz * vec2(1.0, 1.08)) - 0.34, p.y + 0.42 + 0.07 * p.z)) - 0.085;
     vec3 s = vec3(abs(p.x) - 0.2 - (-0.5 - p.y) * 0.06, p.y + 0.82, p.z - 0.42 + (p.y + 0.82) * (p.y + 0.82) * 0.5);
     float ends = box(s, vec3(0.095, 0.36, 0.028), 0.028);
     take(best, smin(loop_, ends, 0.05), SCARF);
 
+    vec3 along = normalize(free - elbow);
+    vec3 wrist = mix(elbow, free, 0.7);
+    float arm = capsule(p, elbow, free, 0.132);
+    take(best, max(arm, abs(dot(p - wrist, along)) - 0.042), WATCH);
+    take(best, max(arm, abs(dot(p - mix(elbow, free, 0.55), along)) - 0.014), THREAD);
+
     // Skin: neck, hands, head.
-    skin = capsule(p, vec3(0.0, -0.45, 0.0), vec3(uBob * 0.8, 0.0) + vec3(0.0, -0.2, 0.0), 0.18);
+    skin = capsule(p, vec3(0.0, -0.45, 0.0), vec3(uBob * 0.8, 0.0) + vec3(0.0, -0.1, 0.0), 0.27);
     skin = min(skin, ball(p, handUp(), 0.135));
     skin = min(skin, ball(p, free, 0.14));
   } else take(best, skin, FLEECE);
@@ -192,11 +230,12 @@ vec2 map(vec3 world) {
   float headBound = length(q) - 1.05;
   if (headBound < 0.1) {
     vec3 hm = vec3(abs(q.x), q.y, q.z);
-    float head = ellipsoid(q, vec3(0.52, 0.52, 0.48));
-    head = smin(head, ball(hm, vec3(0.2, -0.21, 0.17), 0.32), 0.2); // broad, full cheeks
-    head = smin(head, ball(q, vec3(0.0, -0.37, 0.17), 0.22), 0.16); // soft chin
-    head = smin(head, ellipsoid(q - vec3(0.0, -0.095, 0.48), vec3(0.092, 0.07, 0.078)), 0.045); // nose
-    head = smin(head, ball(hm, vec3(0.072, -0.115, 0.475), 0.05), 0.035);
+    float head = ellipsoid(q - vec3(0.0, 0.02, 0.0), vec3(0.5, 0.5, 0.48));
+    head = smin(head, ellipsoid(q - vec3(0.0, -0.33, 0.06), vec3(0.505, 0.43, 0.43)), 0.16); // broad jaw
+    head = smin(head, ball(hm, vec3(0.21, -0.23, 0.165), 0.33), 0.18); // full cheeks
+    head = smin(head, ball(q, vec3(0.0, -0.56, 0.2), 0.2), 0.16); // soft round chin
+    head = smin(head, ellipsoid(q - vec3(0.0, -0.155, 0.49), vec3(0.11, 0.082, 0.085)), 0.045); // broad nose
+    head = smin(head, ball(hm, vec3(0.096, -0.178, 0.478), 0.056), 0.035);
     head = smin(head, ellipsoid(hm - vec3(0.52, -0.02, 0.0), vec3(0.075, 0.11, 0.06)), 0.03); // ears
     skin = smin(skin, head, 0.05);
     take(best, hairAt(q), HAIR);
@@ -254,37 +293,46 @@ vec3 faceColour(vec3 q) {
   vec2 f = q.xy;
   vec2 m = vec2(abs(f.x), f.y);
   vec3 c = skin;
-  c = mix(c, vec3(0.73, 0.33, 0.25), 0.34 * (1.0 - smoothstep(0.02, 0.17, length(m - vec2(0.3, -0.14)))));
-  c = mix(c, vec3(0.82, 0.55, 0.38), 0.3 * (1.0 - smoothstep(0.0, 0.1, length(f - vec2(0.0, -0.06)))));
-  // Thick, low brows.
+  c = mix(c, vec3(0.86, 0.32, 0.3), 0.55 * (1.0 - smoothstep(0.03, 0.17, length((m - vec2(0.33, -0.16)) * vec2(0.85, 1.15)))));
+  c = mix(c, vec3(0.82, 0.55, 0.38), 0.3 * (1.0 - smoothstep(0.0, 0.1, length(f - vec2(0.0, -0.12)))));
+  // Thick, nearly straight brows.
   float lift = 0.02 * uTalk;
-  float brow = min(line2(m, vec2(0.09, 0.14 + lift), vec2(0.21, 0.165 + lift)), line2(m, vec2(0.21, 0.165 + lift), vec2(0.34, 0.135 + lift)));
-  c = mix(c, vec3(0.11, 0.065, 0.05), ink(brow - 0.019 - 0.012 * bold()));
-  // Eyes narrowed by the smile: a lid line arching over a dark half-moon.
-  vec2 e = (m - vec2(0.215, 0.012)) / (1.0 + 0.35 * bold());
+  float brow = min(line2(m, vec2(0.115, 0.185 + lift), vec2(0.25, 0.222 + lift)), line2(m, vec2(0.25, 0.222 + lift), vec2(0.37, 0.188 + lift)));
+  c = mix(c, vec3(0.09, 0.055, 0.045), ink(brow - 0.019 - 0.01 * bold() - 0.004 * speckle(f)));
+  // Open almond eyes with a heavy upper lid.
+  vec2 e = (m - vec2(0.248, 0.018)) / (1.0 + 0.3 * bold());
   float open = max(uLid, 0.0);
-  float eye = max((length(e / vec2(0.064, 0.042)) - 1.0) * 0.042, -(e.y + 0.014));
-  eye = max(eye, e.y - 0.034 * open);
-  c = mix(c, vec3(0.085, 0.045, 0.035), ink(eye) * step(0.3, uLid));
-  c = mix(c, vec3(1.0), ink(length(f - vec2(f.x > 0.0 ? 0.228 : -0.2, 0.022)) - 0.01) * step(0.3, uLid));
-  c = mix(c, vec3(0.16, 0.08, 0.06), ink(abs(length(e - vec2(0.0, -0.05)) - 0.085) - 0.008) * step(0.035, e.y) * step(abs(e.x), 0.068));
-  c = mix(c, vec3(0.4, 0.2, 0.14), 0.7 * ink(abs(length(e - vec2(0.0, 0.055)) - 0.088) - 0.005) * step(e.y, -0.018) * step(abs(e.x), 0.055));
+  float eye = (length(e / vec2(0.072, 0.06)) - 1.0) * 0.06;
+  eye = max(eye, e.y - 0.05 * open);
+  c = mix(c, vec3(0.93, 0.89, 0.85), ink(eye) * step(0.3, uLid));
+  vec2 iris = vec2(f.x - sign(f.x) * 0.248, f.y - 0.018);
+  c = mix(c, vec3(0.13, 0.07, 0.045), ink(max(length(iris) - 0.046, eye)) * step(0.3, uLid));
+  c = mix(c, vec3(1.0), ink(length(iris - vec2(0.018, 0.02)) - 0.018) * step(0.3, uLid));
+  c = mix(c, vec3(1.0), ink(length(iris - vec2(-0.018, -0.018)) - 0.008) * step(0.3, uLid));
+  c = mix(c, vec3(0.1, 0.055, 0.04), ink(abs(length(e - vec2(0.0, -0.012)) - 0.08) - 0.008) * step(0.028, e.y) * step(abs(e.x), 0.072));
+  c = mix(c, vec3(0.1, 0.055, 0.04), ink(abs(e.y) - 0.01) * step(abs(e.x), 0.065) * step(uLid, 0.3));
   if (uDizzy > 0.5) {
     float r = length(e);
     float swirl = fract(r * 34.0 - atan(e.y, e.x * sign(f.x)) / 6.28318 - uTime * 3.0);
     c = mix(c, mix(vec3(0.95), vec3(0.09), step(0.5, swirl)), ink(r - 0.07));
   }
-  // A young moustache: more shadow than hair, heavier at the corners.
-  float tash = min(line2(m, vec2(0.02, -0.185), vec2(0.11, -0.2)), line2(m, vec2(0.11, -0.2), vec2(0.165, -0.232)));
-  float hairs = 1.0 - smoothstep(0.004, 0.036, tash);
-  c = mix(c, vec3(0.2, 0.11, 0.075), hairs * (0.48 + 0.14 * speckle(f)));
+  // Moustache: full and dark, drooping a little past the lips.
+  float grain = speckle(f);
+  float tash = min(line2(m, vec2(0.02, -0.298), vec2(0.15, -0.312)), line2(m, vec2(0.15, -0.312), vec2(0.245, -0.375)));
+  float thick = 0.016 + 0.022 * smoothstep(0.0, 0.2, m.x);
+  c = mix(c, vec3(0.13, 0.075, 0.055), (1.0 - smoothstep(thick * 0.6, thick * 1.5, tash)) * (0.78 + 0.22 * grain));
+  // Stubble: along the jaw, round the chin, and a patch under the lip.
+  float chin = 1.0 - smoothstep(0.1, 0.26, length((f - vec2(0.0, -0.68)) * vec2(0.8, 1.25)));
+  float jaw = smoothstep(-0.43, -0.6, f.y - m.x * m.x * 0.9) * smoothstep(0.1, 0.24, m.x);
+  float soul = 1.0 - smoothstep(0.015, 0.055, line2(vec2(f.x, f.y), vec2(0.0, -0.5), vec2(0.0, -0.54)));
+  float beard = max(max(chin * 0.85, jaw * 0.6), soul);
+  c = mix(c, vec3(0.2, 0.12, 0.09), beard * (0.14 + 0.24 * grain));
   // The smile: wide, closed and a little lopsided. It opens when talking.
-  float curve = -0.258 + f.x * f.x * 1.55 + f.x * 0.085;
-  float wide = smoothstep(0.205, 0.175, abs(f.x));
+  float curve = -0.415 + f.x * f.x * 1.6 + f.x * 0.02;
+  float wide = smoothstep(0.19, 0.16, abs(f.x));
   c = mix(c, vec3(0.62, 0.27, 0.22), 0.75 * ink(abs(f.y - curve + 0.022) - 0.017) * smoothstep(0.14, 0.08, abs(f.x)));
   c = mix(c, vec3(0.3, 0.1, 0.085) * (1.0 - 0.8 * bold()), ink(abs(f.y - curve) - 0.009 - 0.014 * bold()) * wide);
-  c = mix(c, vec3(0.42, 0.2, 0.14), ink(line2(m, vec2(0.198, f.x > 0.0 ? -0.175 : -0.21), vec2(0.222, f.x > 0.0 ? -0.217 : -0.245)) - 0.007));
-  if (uTalk > 0.03) {
+    if (uTalk > 0.03) {
     float drop = 0.11 * uTalk * max(0.0, 1.0 - f.x * f.x / 0.022);
     float inside = max(f.y - curve, curve - drop - f.y);
     vec3 mouth = mix(vec3(0.2, 0.03, 0.04), vec3(0.83, 0.33, 0.33), ink(f.y - (curve - drop * 0.55)));
@@ -385,9 +433,13 @@ void main() {
 
   vec3 base;
   float shine = 0.0; // only glass and screens get any
-  if (id == SKIN) { base = q.y > -0.55 && length(q) < 0.85 ? faceColour(q) : vec3(0.69, 0.44, 0.30); }
-  else if (id == HAIR) { base = mix(vec3(0.13, 0.085, 0.07), vec3(0.2, 0.125, 0.09), smoothstep(0.2, 0.9, q.y)); }
+  if (id == SKIN) { base = q.y > -0.85 && length(q) < 0.98 ? faceColour(q) : vec3(0.69, 0.44, 0.30); }
+  else if (id == HAIR) { base = mix(vec3(0.095, 0.068, 0.058), vec3(0.165, 0.11, 0.085), smoothstep(0.2, 0.9, q.y));
+    // Light on top of each curl, dark down between them.
+    base *= mix(1.6, 0.45, smoothstep(-0.012, 0.028, coilsAt(q))); }
   else if (id == SHADES) { base = vec3(0.02) + vec3(0.9) * step(abs(q.x * 0.8 + q.y - 0.1 - 0.12 * sign(q.x)), 0.018); shine = 0.35; }
+  else if (id == WATCH) { base = vec3(0.045); }
+  else if (id == THREAD) { base = vec3(0.78, 0.07, 0.09); }
   else if (id == BERET) { base = vec3(0.8, 0.11, 0.14); }
   else if (id == FRAME) {
     // Clear acetate: what is behind shows through, warmed and slightly bent.
@@ -404,7 +456,7 @@ void main() {
     gNoFrame = 0.0;
     vec3 bq = headSpace(figure(bp));
     vec3 behind = bid == HAIR ? vec3(0.1, 0.065, 0.05) : faceColour(bq);
-    base = mix(behind, vec3(0.78, 0.62, 0.52), 0.36);
+    base = mix(behind, vec3(0.86, 0.87, 0.9), 0.52);
     shine = 0.22;
   }
   else if (id == FLEECE) {
@@ -417,7 +469,7 @@ void main() {
     base = scarfColour(local) * (0.94 + 0.12 * noise3(local * 60.0));
   }
   else { base = propColour(local); shine = 0.06; }
-  if (uChrome > 0.5 && uChrome < 1.5) {
+  if (uChrome > 0.5 && uChrome < 1.5 && id != HAIR) {
     // The same little one, cast in metal: each part keeps its colour as a tint.
     vec3 tint = base;
     if (id == SKIN) tint = vec3(0.96, 0.94, 0.92) * pow(clamp(base / vec3(0.69, 0.44, 0.30), 0.0, 1.05), vec3(1.7));
@@ -429,7 +481,7 @@ void main() {
     vec3 r = reflect(rd, n);
     vec3 env = mirror(r);
     // The face mirrors a calmer room, so the features can be read.
-    float calm = id == SKIN && q.z > 0.15 ? 0.55 : 0.0;
+    float calm = id == SKIN && q.z > 0.15 ? 0.8 : 0.0;
     env = mix(env, vec3(0.72 + 0.22 * r.y), calm);
     float ao = clamp(1.0 - 2.2 * (0.12 - map(p + n * 0.12).x), 0.35, 1.0);
     vec3 col = env * tint * ao + pow(1.0 - max(dot(n, -rd), 0.0), 3.0) * 0.3;
@@ -477,7 +529,7 @@ void main() {
     vec3 ad = headSpace(figure(ro + rd)) - a0;
     float tl = (0.535 - a0.z) / ad.z;
     vec3 g = a0 + ad * tl;
-    if (tl > 0.0 && tl < t + 0.02 && rect2(vec2(abs(g.x) - 0.24, g.y), vec2(0.176, 0.128), 0.06) < 0.0) {
+    if (tl > 0.0 && tl < t + 0.02 && rect2(vec2(abs(g.x) - 0.262, g.y), vec2(0.183, 0.136), 0.05) < 0.0) {
       float slant = g.x * 0.75 + g.y - (g.x > 0.0 ? 0.2 : -0.13) - g.x * 0.0;
       col = col * vec3(0.97, 0.99, 1.0) + 0.09 * smoothstep(0.018, 0.01, abs(slant)) + 0.05 * smoothstep(0.009, 0.004, abs(slant + 0.05));
     }
@@ -632,7 +684,7 @@ export function createMini(canvas: HTMLCanvasElement, style: Look = "clay"): Min
     const scale = Math.min(1.75, window.devicePixelRatio || 1) * quality;
     canvas.width = Math.round(w * scale);
     canvas.height = Math.round(h * scale);
-    unit = Math.min(w * 0.315, h * 0.25);
+    unit = Math.min(w * 0.315, h * 0.222);
     gl.useProgram(program);
     printer.resize(canvas.width, canvas.height, scale);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -655,7 +707,7 @@ export function createMini(canvas: HTMLCanvasElement, style: Look = "clay"): Min
     const rise = still ? 0 : Math.pow(1 - Math.min(1, t / 1.1), 3) * -1.6;
     const dazed = t < dizzyUntil;
     const talking = t < talkUntil ? 0.25 + 0.75 * Math.abs(Math.sin(t * 13) * Math.sin(t * 5.3 + 1)) : 0;
-    const lift = 0.11 + rise + Math.sin(t * 2) * 0.012 + Math.max(0, jump);
+    const lift = 0.04 + rise + Math.sin(t * 2) * 0.012 + Math.max(0, jump);
     gl.uniform2f(u.bob, bob.x + Math.sin(t * 1.05) * 0.012, bob.y - (talking > 0 ? Math.abs(Math.sin(t * 6.5)) * 0.022 : 0));
     gl.uniform1f(u.squash, squash.s + Math.sin(t * 2) * 0.008);
     gl.uniform2f(u.handLag, hands.x + Math.sin(t * 1.7) * 0.012, hands.y + Math.sin(t * 2.3) * 0.02);
@@ -698,7 +750,7 @@ export function createMini(canvas: HTMLCanvasElement, style: Look = "clay"): Min
   };
 
   const onHead = (x: number, y: number) =>
-    Math.hypot((x - canvas.clientWidth / 2) / unit, (canvas.clientHeight / 2 - y) / unit - 0.36) < 0.75;
+    Math.hypot((x - canvas.clientWidth / 2) / unit, (canvas.clientHeight / 2 - y) / unit - 0.4) < 0.78;
 
   const tick = (ms: number) => {
     born ||= ms;
@@ -799,7 +851,7 @@ export function createMini(canvas: HTMLCanvasElement, style: Look = "clay"): Min
       Object.assign(pointer, next_);
     },
     over: (x, y) => onHead(x, y),
-    head: () => [canvas.clientWidth / 2 + bob.x * unit, canvas.clientHeight / 2 - (0.36 + bob.y) * unit],
+    head: () => [canvas.clientWidth / 2 + bob.x * unit, canvas.clientHeight / 2 - (0.4 + bob.y) * unit],
     // Takes hold of the head, if that is what is under the finger.
     grab: (x, y) => {
       if (!onHead(x, y)) return false;
